@@ -17,6 +17,21 @@ def example():
 
 
 class Rules(unittest.TestCase):
+    def test_strong_votes_count_distinct_digits_across_both_views(self):
+        ev = example()
+        ev.detectors[:,:,4] = .999
+        self.assertEqual(cc.agreement(ev).item(),4)
+        ev.detectors[0,1,2] = .949999
+        self.assertEqual(cc.agreement(ev).item(),cc.UNKNOWN)
+        ev.detectors[0,1,2] = .95
+        self.assertEqual(cc.agreement(ev).item(),cc.AMBIGUOUS)
+        self.assertTrue(cc.checks(ev,"agreement").eq(cc.AMBIGUOUS).all())
+        self.assertEqual(cc.decisions(ev)["cascade"].item(),4)
+        ev.strokes[0,4],ev.strokes[0,7] = .98,.018
+        ev.detectors[0,1,4] = .3
+        self.assertEqual(cc.decisions(ev)["cascade"].item(),cc.AMBIGUOUS)
+        self.assertTrue(cc.checks(ev).eq(cc.AMBIGUOUS).all())
+
     def test_agreement_vetoes_even_a_confident_leader(self):
         ev = example()
         ev.strokes[0] = 0
@@ -49,12 +64,12 @@ class Rules(unittest.TestCase):
         def detector(ids):
             calls.append(ids.tolist())
             return votes[ids]
-        self.assertEqual(cc.cascade(scores,detector).tolist(),[4,7,-1,-1])
+        self.assertEqual(cc.cascade(scores,detector).tolist(),[4,7,-1,-2])
         self.assertEqual(cc.cascade(scores[:1],detector).tolist(),[4])
         self.assertEqual(calls,[[1,2,3]])
         combined = cc.Evidence(scores,votes)
-        self.assertEqual(cc.check(combined,7).tolist(),[0,1,-1,-1])
-        self.assertTrue(cc.checks(combined)[2:].eq(-1).all())
+        self.assertEqual(cc.check(combined,7).tolist(),[0,1,-1,-2])
+        self.assertTrue(cc.checks(combined)[2].eq(-1).all())
 
     def test_disagree_or_outside_four(self):
         ev = example()
@@ -63,7 +78,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(cc.decisions(ev)["cascade"].item(),-1)
         ev.detectors[0,0,4] = .99
         ev.detectors[0,1,7] = .99
-        self.assertEqual(cc.decisions(ev)["cascade"].item(),-1)
+        self.assertEqual(cc.decisions(ev)["cascade"].item(),cc.AMBIGUOUS)
 
     def test_strict_boundaries(self):
         ev = example()
@@ -122,6 +137,7 @@ class Rules(unittest.TestCase):
             self.assertEqual(int(((answers==1)&~truth).sum()),counts["false_yes"])
             self.assertEqual(int(((answers==0)&truth).sum()),counts["false_no"])
             self.assertEqual(int((answers==-1).sum()),counts["unknown"])
+            self.assertEqual(int((answers==cc.AMBIGUOUS).sum()),counts["ambiguous"])
             self.assertEqual(int((answers==1).sum()),counts["yes"])
             self.assertEqual(int((answers==0).sum()),counts["no"])
             self.assertTrue((answers==1).sum(1).le(1).all())
@@ -133,9 +149,9 @@ class Rules(unittest.TestCase):
         pixels = np.concatenate((x,np.zeros_like(x[:1])))
         self.assertEqual(cc.predict(model,pixels,"strict").tolist(),[4,-1,-1,-1,-1])
         self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0],"strict").tolist(),[1,0,-1,-1,-1])
-        self.assertEqual(cc.predict(model,pixels).tolist(),[4,-1,5,-1,-1])
-        self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0]).tolist(),[1,-1,0,-1,-1])
-        self.assertEqual(cc.is_digit(model,pixels,7).tolist()[:2],[0,-1])
+        self.assertEqual(cc.predict(model,pixels).tolist(),[4,-2,5,-1,-1])
+        self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0]).tolist(),[1,-2,0,-1,-1])
+        self.assertEqual(cc.is_digit(model,pixels,7).tolist()[:2],[0,-2])
 
 
 if __name__=="__main__":

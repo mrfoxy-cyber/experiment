@@ -9,7 +9,17 @@ __STYLE__
 .ask button{padding:7px 0;font-size:16px}
 .ask [aria-pressed=true]{color:white;background:var(--good);border-color:var(--good)}
 .decision{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
-.decision b{font-size:clamp(18px,7cqw,29px)}
+.decision b{font-size:clamp(16px,6cqw,29px)}
+.ambiguous{color:#694097}
+#reason.ambiguous{background:#f2ecfa;color:#593284}
+.metrics{grid-template-columns:repeat(4,1fr) 1.4fr 1fr}
+.bar i:nth-child(3){background:var(--amber)}
+.bar i:last-child{background:#9266bd}
+@media(max-width:850px){
+  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
+  .metrics div:nth-child(4){grid-column:auto;border:0;padding:0}
+  .metrics div{align-content:space-between}
+}
 table{--cell-pad:6px;width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;text-align:right}
 th:first-child{width:16%}
 th{color:var(--muted);font-size:13px;font-weight:600}
@@ -52,7 +62,7 @@ __METRICS__
 <small id="note"></small>
 </article>
 </div></section>
-<footer><p>Agreement checks all ten detectors, even when the first score is high. In 99% → 99% mode, only scores below 99% go to the second stage, which compares the four leading candidates.</p>
+<footer><p>Agreement checks all ten detectors. In 99% → 99% mode, only lower stroke scores go to stage two. Both rules flag Ambiguous if two different detectors reach 95% in either view. Each digit counts once.</p>
 <p>The larger view uses the same handwriting. A 99% model score can still be wrong. The totals count images, and accuracy excludes Unknowns.</p>
 <a href="../README.md">Experiment notes</a> · <a href="agreement.json">Agreement results</a> · <a href="cascade.json">Stage results</a> · <a href="results.json">Earlier rules</a> · <a href="../unknown/Report.html">Original reader</a> · MNIST by Yann LeCun and Corinna Cortes, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
 </main>
@@ -94,18 +104,24 @@ function display(){
   if(drawing&&!skipped&&!reading.det)reading.det=detect(reading.pixels);
   const det=skipped?null:reading.det;
   const decision=choose(reading,det,rule);
+  const ambiguous=decision===AMBIGUOUS;
+  const strong=ambiguous?competingDigits(det):[];
   const verdict=checkDigit(reading,det,decision,target,rule);
   const wrong=!drawing&&decision>=0&&decision!==+data.truth[id];
   $("truth").textContent=data.truth[id];
   $("question").textContent="Is this "+(target===8?"an ":"a ")+target+"?";
-  $("verdict").textContent=verdict;$("verdict").className=verdict==="Unknown"?"warm":verdict==="Yes"?"good":"";
-  $("answer").textContent=decision<0?"Unknown":decision;
-  $("answer").className=decision<0?"warm":wrong?"error":"good";
+  $("verdict").textContent=verdict;$("verdict").className=ambiguous?"ambiguous":verdict==="Unknown"?"warm":verdict==="Yes"?"good":"";
+  $("answer").textContent=ambiguous?"Ambiguous":decision<0?"Unknown":decision;
+  $("answer").className=ambiguous?"ambiguous":decision<0?"warm":wrong?"error":"good";
   document.querySelectorAll("#targets button").forEach((el,i)=>el.setAttribute("aria-pressed",i===target));
   const top=order.slice(0,4),extra=!top.includes(target);
   const rival=rule==="agreement"&&det?order.find(d=>d!==guess&&det.some(view=>view[d]>=.5)):undefined;
   let why;
   if(flat)why="Draw a digit to start the check.";
+  else if(ambiguous){
+    const list=new Intl.ListFormat("en").format(strong.map(String));
+    why=list+" each reached "+pct(data.ambiguityCutoff)+" or higher. More than one digit fits.";
+  }
   else if(rule==="agreement"){
     if(best<data.cutoff)why="Unknown. The highest stroke score was "+pct(best)+" for "+guess+". Agreement requires 99%.";
     else if(rival!==undefined)why="Unknown. The strokes favor "+guess+", but "+rival+" also scored "+pct(Math.max(det[0][rival],det[1][rival]))+" in a detector view.";
@@ -131,12 +147,13 @@ function display(){
   else if(decision!==guess)why="Only the "+decision+" detector voted Yes at both sizes. It overruled the stroke readers.";
   else why="The "+guess+" detector confirms the leader at both sizes. The three other candidates are rejected.";
   $("reason").textContent=why+(wrong?" This reading is wrong.":"");
-  $("reason").className=wrong?"bad":decision<0?"":"ok";
+  $("reason").className=ambiguous?"ambiguous":wrong?"bad":decision<0?"":"ok";
   const rows=extra?[...top,target]:top;
   $("evidence").innerHTML=rows.map(d=>'<tr class="'+(d===target?"picked":"")+'"><td>'+d+'</td><td>'+(flat?"—":format(scores[d]))+'</td>'+
-    (skipped?"<td>—</td><td>—</td>":det.map(view=>'<td class="'+(rule==="agreement"&&d!==guess&&view[d]>=.5?"warm":view[d]>=(cascade||rule==="agreement"?data.cutoff:.5)?"yes":"")+'">'+format(view[d])+'</td>').join(""))+'</tr>').join("");
+    (skipped?"<td>—</td><td>—</td>":det.map(view=>'<td class="'+(ambiguous&&view[d]>=data.ambiguityCutoff?"ambiguous":rule==="agreement"&&d!==guess&&view[d]>=.5?"warm":view[d]>=(cascade||rule==="agreement"?data.cutoff:.5)?"yes":"")+'">'+format(view[d])+'</td>').join(""))+'</tr>').join("");
   $("note").textContent=flat?"The drawing is centered before classification.":direct?"Stage 2 was skipped because the first machine answered.":extra?"The last row shows your chosen digit outside the top four.":"The two Yes scores are independent and need not sum to 100%.";
-  if(rule==="agreement"&&!flat)$("note").textContent="All ten detectors were checked. A rival reaching 50% in either view means Unknown.";
+  if(ambiguous)$("note").textContent="Highest Yes scores for each digit · "+strong.map(d=>d+" ("+pct(Math.max(det[0][d],det[1][d]))+")").join(", ");
+  else if(rule==="agreement"&&!flat)$("note").textContent="All ten detectors were checked. A rival reaching 50% prevents an answer.";
 }
 function selectGroup(){
   chosen=groups[$("filter").value];
@@ -145,7 +162,7 @@ function selectGroup(){
 }
 function refresh(){
   document.querySelectorAll("#modes button").forEach(el=>el.setAttribute("aria-pressed",el.value===rule));
-  groups={all:[],added:[],unknown:[],accepted:[],wrong:[],forced:[],conflict:[]};
+  groups={all:[],added:[],unknown:[],ambiguous:[],accepted:[],wrong:[],forced:[],conflict:[]};
   if(rule==="cascade")Object.assign(groups,{direct:[],referred:[],second:[]});
   for(let i=0;i<data.truth.length;i++){
     const ans=data.choices[rule][i],label=data.truth[i];
@@ -153,10 +170,11 @@ function refresh(){
     if(rule==="cascade"){
       if(data.forwarded[i]==="1"){
         groups.referred.push(i);
-        if(ans!=="-")groups.second.push(i);
+        if(ans!=="-"&&ans!=="?")groups.second.push(i);
       }else groups.direct.push(i);
     }
     if(ans==="-")groups.unknown.push(i);
+    else if(ans==="?")groups.ambiguous.push(i);
     else{
       groups.accepted.push(i);
       if(ans!==label)groups.wrong.push(i);
@@ -165,15 +183,17 @@ function refresh(){
     if(data.first[i]!==label)groups.forced.push(i);
     if(data.choices.confirmed[i]!=="-"&&data.choices.confirmed[i]!==label)groups.conflict.push(i);
   }
-  const n=groups.all.length,w=groups.wrong.length,a=groups.accepted.length,u=n-a;
+  const n=groups.all.length,w=groups.wrong.length,a=groups.accepted.length,u=groups.unknown.length,m=groups.ambiguous.length;
   $("right").textContent=count(a-w);
   $("wrong").textContent=count(w);$("wrong").className=w?"error":"";
   $("unknown").textContent=count(u);
+  $("ambiguous").textContent=count(m);
   $("accuracy").textContent=a?(w?((a-w)*100/a).toFixed(3)+"%":"100%"):"—";
   $("coverage").textContent=pct(a/n);
   for(const item of $("caption").children)item.setAttribute("aria-hidden",item.dataset.rule!==rule);
-  document.querySelectorAll(".bar i").forEach((el,i)=>el.style.width=100*[a-w,w,u][i]/n+"%");
+  document.querySelectorAll(".bar i").forEach((el,i)=>el.style.width=100*[a-w,w,u,m][i]/n+"%");
   const names={all:"All test digits",added:"Added vs. Original",unknown:"Unknown",accepted:"Answered",wrong:"Wrong answers",forced:"Wrong if forced",conflict:"Confirmation errors",direct:"Stage 1 answered",referred:"Sent to stage 2",second:"Stage 2 answered"};
+  names.ambiguous="Ambiguous";
   const keep=$("filter").value;
   $("filter").replaceChildren();
   for(const [k,v] of Object.entries(groups)){
@@ -187,16 +207,16 @@ function refresh(){
 // Lay out the captions in the same grid cell. Changing rules then
 // keeps the tallest caption's space, including when it wraps on mobile.
 const referred=Array.from(data.forwarded).filter(flag=>flag==="1").length;
-const unknownCount=mode=>Array.from(data.choices[mode]).filter(answer=>answer==="-").length;
+const unknownCount=mode=>Array.from(data.choices[mode]).filter(answer=>answer==="-"||answer==="?").length;
 const originalUnknown=unknownCount("original");
 for(const [k,v] of Object.entries(rules)){
   const held=unknownCount(k);
   const caption=document.createElement("span");
   caption.dataset.rule=k;
   caption.textContent=k==="agreement"?
-    "The same digit must reach 99% on strokes and at both sizes. Any rival reaching 50% in either view means Unknown.":
+    "One digit needs 99% on strokes and at both sizes. Two different digits at 95% or higher mean Ambiguous.":
     k==="cascade"?
-    "Stage 1 answered "+count(data.truth.length-referred)+" and forwarded "+count(referred)+". Stage 2 answered "+count(referred-held)+" and left "+count(held)+" Unknown.":
+    "Stage 1 answered "+count(data.truth.length-referred)+" and forwarded "+count(referred)+". Stage 2 answered "+count(referred-held)+". Two strong votes for different digits mean Ambiguous.":
     descriptions[k]+" "+count(originalUnknown-held)+" extra readings.";
   $("caption").append(caption);
   const btn=document.createElement("button");

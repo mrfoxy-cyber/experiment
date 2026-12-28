@@ -1,21 +1,23 @@
-# Digit Lab · A handwritten digit or Unknown?
+# Digit Lab · A digit, Ambiguous or Unknown?
 
 [Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [Inspect the test set](https://mrfoxy-cyber.github.io/experiment/#test) · [Procedure](PROCEDURE.md) · [All results and earlier rules](output/chunk-accuracy/README.md)
 
 Three neural networks read stroke direction and curvature. Ten independent detectors check individual digits. The browser runs both stages locally. The drawing stays on the device.
 
-**Agreement** opens by default on the drawing page. The same digit must reach 99% from the stroke readers and at both detector sizes. A different digit reaching 50% in either view triggers **Unknown**. The original **99% → 99%** option only sends uncertain stroke readings to the detectors.
+**Ambiguous** means that at least two distinct digits each scored 95% or higher on a detector at either size. Each digit counts once. [See a 3 and 5 conflict](https://mrfoxy-cyber.github.io/experiment/index.html?image=449#test). **Unknown** means there was insufficient support for an answer without that strong conflict.
 
-| Rule on 10,000 MNIST test images | Correct | Wrong | Unknown | Coverage | Accuracy among answers |
-|---|---:|---:|---:|---:|---:|
-| [Agreement](output/chunk-accuracy/verify/agreement.json) | 7,895 | 0 | 2,105 | 78.95% | 100% |
-| [99% → 99%](output/chunk-accuracy/verify/cascade.json) | 9,631 | 8 | 361 | 96.39% | 99.917% |
+**Agreement** opens by default on the drawing page. The same digit must reach 99% from the stroke readers and at both detector sizes. All rivals must stay below 50%. The **99% → 99%** option only sends uncertain stroke readings to the detectors, so it only checks for ambiguity on those referrals.
 
-Agreement withheld 1,744 more answers, including all eight errors. The test set contains labeled digits and has appeared in earlier experiments. Zero observed mistakes among the accepted digits gives no guarantee for new handwriting or unrelated symbols.
+| Rule on 10,000 MNIST test images | Correct | Wrong | Ambiguous | Unknown | Coverage | Accuracy among answers |
+|---|---:|---:|---:|---:|---:|---:|
+| [Agreement](output/chunk-accuracy/verify/agreement.json) | 7,895 | 0 | 127 | 1,978 | 78.95% | 100% |
+| [99% → 99%](output/chunk-accuracy/verify/cascade.json) | 9,624 | 6 | 38 | 332 | 96.30% | 99.938% |
+
+Agreement withheld 1,735 more answers, including all six errors. The test set contains labeled digits and has appeared in earlier experiments. Zero observed mistakes among the accepted digits gives no guarantee for new handwriting or unrelated symbols.
 
 ## Run locally
 
-Open [docs/index.html](docs/index.html) in a browser after downloading this repository. The embedded weights and examples work offline. Select **Test digits** for labeled examples or **Draw a digit** for the pad. The [interactive procedure](docs/procedure.html) walks through a recovery, an abstention and an error.
+Open [docs/index.html](docs/index.html) in a browser after downloading this repository. The embedded weights and examples work offline. Select **Test digits** for labeled examples or **Draw a digit** for the pad. The [interactive procedure](docs/procedure.html) walks through a recovery, two ambiguous readings and an error.
 
 To replay the trained model from the repository root, use Python with PyTorch and NumPy. The recorded environment used Python 3.14.7, PyTorch 2.14.1 and NumPy 2.5.5.
 

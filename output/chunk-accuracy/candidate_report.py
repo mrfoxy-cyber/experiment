@@ -18,6 +18,7 @@ def binary_metrics(answers, truth):
     match = torch.arange(10)[None,:] == truth[:,None]
     return dict(yes=int((answers==cc.YES).sum()), no=int((answers==cc.NO).sum()),
                 unknown=int((answers==cc.UNKNOWN).sum()),
+                ambiguous=int((answers==cc.AMBIGUOUS).sum()),
                 false_yes=int(((answers==cc.YES) & ~match).sum()),
                 false_no=int(((answers==cc.NO) & match).sum()))
 
@@ -61,17 +62,18 @@ def build(out, archive, device="cpu"):
         with (out/"agreement.npz").open("wb") as file:
             np.savez_compressed(file,truth=truth.numpy(),decision=guarded.numpy(),
                                 answers=guard_answers.numpy(),validation=guard_val.numpy())
-        guard = dict(cutoff=cc.CUTOFF, rival_veto=.5, test=u.counts(guarded,truth),
-                     validation=u.counts(guard_val,torch.from_numpy(data["y_train"][index])),
+        guard = dict(cutoff=cc.CUTOFF, rival_veto=.5, ambiguity_cutoff=cc.AMBIGUITY_CUTOFF,
+                     test=score.counts(guarded,truth),
+                     validation=score.counts(guard_val,torch.from_numpy(data["y_train"][index])),
                      counts=binary_metrics(guard_answers,truth),
                      predictions=b.digest(out/"agreement.npz"))
         (out/"agreement.json").write_text(json.dumps(guard,indent=2)+"\n",encoding="utf-8")
         answers = cc.checks(ev)
-        accepted = decisions[cc.DEFAULT_RULE] != cc.UNKNOWN
+        accepted = decisions[cc.DEFAULT_RULE] >= 0
         forwarded = ev.strokes.max(1).values < cc.CUTOFF
         recovered = accepted & forwarded
         checks = dict(default=cc.DEFAULT_RULE, stages=score.stages(ev,truth),
-                      validation=u.counts(validation,torch.from_numpy(data["y_train"][index])),
+                      validation=score.counts(validation,torch.from_numpy(data["y_train"][index])),
                       code=b.digest(Path(cc.__file__)), questions=answers.numel(),
                       counts=binary_metrics(answers,truth),
                       unresolved=binary_metrics(answers[~accepted],truth[~accepted]))
@@ -90,9 +92,9 @@ def build(out, archive, device="cpu"):
         atlas = data["x_test"].reshape(100,100,28,28).transpose(0,2,1,3).reshape(2800,2800)
         strokes = model["strokes"]
         payload = dict(truth=digits(truth), start=int(torch.where(recovered)[0][0]) if recovered.any() else 0,
-                       cutoff=cc.CUTOFF, forwarded=digits(forwarded.long()),
+                       cutoff=cc.CUTOFF, ambiguityCutoff=cc.AMBIGUITY_CUTOFF, forwarded=digits(forwarded.long()),
                        mode=cc.DEFAULT_RULE, first=digits(ev.candidates()[:,0]),
-                       choices={k:"".join("-" if i<0 else str(i) for i in v.tolist())
+                       choices={k:"".join("?" if i==cc.AMBIGUOUS else "-" if i==cc.UNKNOWN else str(i) for i in v.tolist())
                                 for k,v in decisions.items()},
                        matrix=encode(strokes.measure.matrix.T),
                        heads=[head_weights(head) for head in strokes.heads],
@@ -112,6 +114,9 @@ def build(out, archive, device="cpu"):
                   DETECTOR=(ca.HERE/"candidate.js").read_text(encoding="utf-8"),
                   DATA=json.dumps(payload,separators=(",",":"),allow_nan=False),
                   ATLAS=base64.b64encode(gray_png(atlas)).decode("ascii"))
+    pieces["METRICS"] = pieces["METRICS"].replace('<div><small>Accuracy among answers',
+        '<div><small>Ambiguous</small><b class="ambiguous" id="ambiguous"></b></div>\n'
+        '<div><small>Accuracy among answers').replace('<i></i></div>', '<i></i><i></i></div>')
     for key,value in pieces.items():
         template = template.replace(f"__{key}__",value)
     (out/"Report.html").write_text(template,encoding="utf-8")

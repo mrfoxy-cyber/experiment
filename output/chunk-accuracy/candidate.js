@@ -77,15 +77,20 @@ function detect(pixels){
     return data.detectors.map(net=>detector(net,img,n,grid));
   });
 }
+const AMBIGUOUS=-2;
+function competingDigits(votes){
+  return Array.from({length:10},(_,i)=>i).filter(d=>votes.some(view=>view[d]>=data.ambiguityCutoff));
+}
 function choose(reading,votes,rule){
   if(reading.flat)return -1;
   const {guess,best,order}=reading,top=order.slice(0,4);
+  if(rule==="cascade"&&best>=data.cutoff)return guess;
+  if((rule==="agreement"||rule==="cascade")&&competingDigits(votes).length>=2)return AMBIGUOUS;
   if(rule==="agreement"){
     const confirmed=best>=data.cutoff&&votes.every(view=>
       view[guess]>=data.cutoff&&view.every((score,d)=>d===guess||score<.5));
     return confirmed?guess:-1;
   }
-  if(rule==="cascade"&&best>=data.cutoff)return guess;
   if(best>=.999)return guess;
   if(rule==="original")return -1;
   const threshold=rule==="cascade"?data.cutoff:.5;
@@ -97,6 +102,7 @@ function choose(reading,votes,rule){
   return guess;
 }
 function checkDigit(reading,votes,decision,d,mode=data.mode){
+  if(decision===AMBIGUOUS)return "Ambiguous";
   if(decision>=0)return d===decision?"Yes":"No";
   if(mode==="cascade"||mode==="agreement")return "Unknown";
   if(!reading.order.slice(0,4).includes(d)&&reading.scores[d]<.001&&votes.every(v=>v[d]<=.25))return "No";

@@ -2,70 +2,73 @@
   "default": "cascade",
   "stages": {
     "cutoff": 0.99,
+    "ambiguity_cutoff": 0.95,
     "first": {
       "correct": 9538,
       "wrong": 1,
       "unknown": 461,
       "answered": 9539,
       "coverage": 95.39,
-      "accuracy": 99.98951672083028
+      "accuracy": 99.98951672083028,
+      "ambiguous": 0
     },
     "forwarded": 461,
     "second": {
-      "correct": 93,
-      "wrong": 7,
-      "unknown": 361,
-      "answered": 100,
-      "coverage": 21.691973969631235,
-      "accuracy": 93.0
+      "correct": 86,
+      "wrong": 5,
+      "unknown": 332,
+      "answered": 91,
+      "coverage": 19.739696312364426,
+      "accuracy": 94.50549450549451,
+      "ambiguous": 38
     },
-    "multiple": 2,
-    "missing": 357,
-    "disagree": 2,
-    "switched": 8,
+    "missing": 332,
+    "switched": 6,
     "switched_correct": 3,
     "overall": {
-      "correct": 9631,
-      "wrong": 8,
-      "unknown": 361,
-      "answered": 9639,
-      "coverage": 96.39,
-      "accuracy": 99.91700383857247
+      "correct": 9624,
+      "wrong": 6,
+      "unknown": 332,
+      "answered": 9630,
+      "coverage": 96.3,
+      "accuracy": 99.93769470404985,
+      "ambiguous": 38
     },
     "wrong_ids": [
       1530,
       2927,
       3073,
-      8059,
       8408,
-      9015,
       9530,
       9664
     ]
   },
   "validation": {
-    "correct": 9615,
-    "wrong": 14,
-    "unknown": 371,
-    "answered": 9629,
-    "coverage": 96.29,
-    "accuracy": 99.85460587807664
+    "correct": 9608,
+    "wrong": 9,
+    "unknown": 324,
+    "answered": 9617,
+    "coverage": 96.17,
+    "accuracy": 99.90641572215868,
+    "ambiguous": 59
   },
-  "code": "ac1c0977997484804147ac2454262af361e7479ca27a251c3dbfe105a6bac340",
+  "code": "68ab9c52e57101a95d994705786f3b70136a8abf046511679a9e4eb0ee2a5581",
   "questions": 100000,
   "counts": {
-    "yes": 9639,
-    "no": 86751,
-    "unknown": 3610,
-    "false_yes": 8,
-    "false_no": 8
+    "yes": 9630,
+    "no": 86670,
+    "unknown": 3320,
+    "ambiguous": 380,
+    "false_yes": 6,
+    "false_no": 6
   },
   "unresolved": {
     "yes": 0,
     "no": 0,
-    "unknown": 3610,
+    "unknown": 3320,
+    "ambiguous": 380,
     "false_yes": 0,
     "false_no": 0
   },
-  "predictions": "2f720bbba2f3b1e27e2efc9a62f9e301be31189440cc321a8334efc86609e6dc"
+  "predictions": "627f68c25b5012dd0f618e7fa60606953deb9831ff9f2f1f3e2214c47a2d556e"
 }

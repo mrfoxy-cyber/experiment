@@ -29,17 +29,18 @@ def main():
         answer = cc.predict(model, x, args.rule).cpu().numpy()
         np.testing.assert_array_equal(answer, reference["decision"])
         questions = (answer[:, None] == np.arange(10)).astype(int)
-        questions[answer == cc.UNKNOWN] = cc.UNKNOWN
+        questions[answer < 0] = answer[answer < 0, None]
         np.testing.assert_array_equal(questions, reference["answers"])
     correct = int((answer == y).sum())
-    answered = int((answer != cc.UNKNOWN).sum())
+    answered = int((answer >= 0).sum())
     wrong = answered - correct
-    unknown = len(y) - answered
+    unknown = int((answer == cc.UNKNOWN).sum())
+    ambiguous = int((answer == cc.AMBIGUOUS).sum())
     expected = report["test"] if args.rule == "agreement" else report["stages"]["overall"]
-    if (correct, wrong, unknown) != tuple(expected[k] for k in ("correct", "wrong", "unknown")):
+    if (correct, wrong, unknown, ambiguous) != tuple(expected[k] for k in ("correct", "wrong", "unknown", "ambiguous")):
         raise ValueError("Test totals differ from the stage report")
     print(f"Matched {len(y):,} predictions and {questions.size:,} digit queries.")
-    print(f"{correct:,} correct, {wrong:,} wrong, {unknown:,} unknown")
+    print(f"{correct:,} correct, {wrong:,} wrong, {unknown:,} unknown, {ambiguous:,} ambiguous")
     print(f"Coverage {answered / len(y):.2%}. Accuracy among answers {correct / answered:.3%}.")
 
 

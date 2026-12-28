@@ -1,6 +1,6 @@
 # Training, verification and replay
 
-[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See three decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
+[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See four decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
 
 ## 1. Prepare the images
 
@@ -32,22 +32,28 @@ The detectors use 20 filters with four regional maxima each, eight spatial relat
 
 [Python decisions](output/chunk-accuracy/candidate_check.py) · [Browser decisions](output/chunk-accuracy/candidate.js) · [Recorded results](output/chunk-accuracy/verify/cascade.json)
 
+### Distinguish strong conflicts from weak evidence
+
+Whenever the detectors run under Agreement or 99% → 99%, compare each of the ten digits' highest detector scores across the two views with 95%. Count each digit once. Two or more qualifying digits trigger **Ambiguous**, even if one of them also exceeds 99%. The two votes can come from different views. The stroke ranking does not limit this check. Earlier comparison modes retain their original definitions.
+
+The Python outputs use `-2` for Ambiguous and `-1` for Unknown. Both codes carry through to every proposed-digit question for that image. Neither counts as a wrong answer or an accepted digit. Blank input remains Unknown.
+
 ### Agreement for freehand input
 
-The drawing page starts with this more cautious rule. Evaluate all ten detectors on a 28 × 28 image and a bilinear enlargement to 56 × 56. The first-stage winner must reach 99% on the mean stroke score and on both detector scores. If a different detector gives a positive vote (at least 50%) in either view, return Unknown. This also applies to competitors outside the first four. Comparing unrounded scores avoids rounding a borderline result up to a pass.
+The drawing page starts with this more cautious rule. Evaluate all ten detectors on a 28 × 28 image and a bilinear enlargement to 56 × 56. After the ambiguity check, the first-stage winner must reach 99% on the mean stroke score and on both detector scores. If a different detector gives a positive vote (at least 50%) in either view, return Unknown. This also applies to competitors outside the first four. Comparing unrounded scores avoids rounding a borderline result up to a pass.
 
-The networks and weights are unchanged. This rule was added after observing ambiguity on freehand input and inspecting the earlier test results. On the [saved run](output/chunk-accuracy/verify/agreement.json) it answered 7,742 validation digits and 7,895 test digits with no observed errors. It withheld 2,258 and 2,105 respectively. This is an exploratory comparison on previously seen data. It does not measure rejection of arbitrary non-digits.
+The networks and weights are unchanged. On the [saved run](output/chunk-accuracy/verify/agreement.json) the rule answered 7,742 validation digits and 7,895 test digits with no observed errors. It flagged 173 validation and 127 test digits as Ambiguous. Another 2,085 validation and 1,978 test digits were Unknown. This is an exploratory comparison on previously seen data. It does not measure rejection of arbitrary non-digits.
 
 ### 99% → 99% for higher coverage
 
-This is the original Python default. At a leading mean score of at least 99%, the first stage immediately returns its digit. Otherwise, take the four highest stroke scores. The detectors evaluate the same image at two sizes. Exactly one of the four candidates must reach 99% at each size, and both sizes must select the same digit. All other outcomes return Unknown. Under both rules Python uses −1 for Unknown, including every question about an unresolved digit.
+This is the Python default. At a leading mean score of at least 99%, the first stage immediately returns its digit and skips the detectors. For referred cases, check for ambiguity across all ten detectors. If there is no conflict, exactly one of the four leading stroke candidates must reach 99% at each size and both sizes must select the same digit. Otherwise return Unknown.
 
-| Stage | Received | Correct | Wrong | Sent onward | Unknown |
-|---|---:|---:|---:|---:|---:|
-| Stroke readers | 10,000 | 9,538 | 1 | 461 | 0 |
-| Digit detectors | 461 | 93 | 7 | 0 | 361 |
+| Stage | Received | Correct | Wrong | Sent onward | Ambiguous | Unknown |
+|---|---:|---:|---:|---:|---:|---:|
+| Stroke readers | 10,000 | 9,538 | 1 | 461 | 0 | 0 |
+| Digit detectors | 461 | 86 | 5 | 0 | 38 | 332 |
 
-The 361 abstentions include 357 missing votes, two multiple votes and two disagreements. The 10,000 validation images produced 9,615 correct, 14 wrong and 371 Unknown. The scores are uncalibrated. The reused, digit-only test set cannot establish a rejection rate for arbitrary scribbles. The two views share the same source image.
+The 10,000 validation images produced 9,608 correct, 9 wrong, 59 Ambiguous and 324 Unknown. The scores are uncalibrated. The reused, digit-only test set cannot establish a rejection rate for arbitrary scribbles. The two views share the same source image.
 
 ## 5. Reproduce the results
 

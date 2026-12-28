@@ -8,21 +8,21 @@
 
 ### Agreement for ambiguous drawings
 
-The drawing shortcut opens **Agreement**. At least 99% is required from the mean stroke score and both sizes of the same detector. Any of the other nine detectors reaching 50% in either view forces Unknown. Use `cc.predict(model, images, "agreement")` in Python. The default `cc.predict(model, images)` preserves the original 99% → 99% route.
+The drawing shortcut opens **Agreement**. Two or more distinct digits with a detector score of 95% or higher in either view trigger Ambiguous. Count each digit once. Otherwise the mean stroke score and both sizes of the same detector must reach 99%, with all rivals below 50%. Insufficient evidence gives Unknown. Use `cc.predict(model, images, "agreement")` in Python. The default `cc.predict(model, images)` uses the 99% → 99% route.
 
-On the reused 10,000-image test set, 7,895 digits were accepted with zero observed errors. The other 2,105 returned Unknown. This was an exploratory change to the decision rule. See [counts](verify/agreement.json), [decisions](verify/agreement.npz) and the [procedure](../../PROCEDURE.md).
+On the reused 10,000-image test set, 7,895 digits were accepted with zero observed errors. Another 127 were Ambiguous and 1,978 returned Unknown. This was an exploratory change to the decision rule. See [counts](verify/agreement.json), [decisions](verify/agreement.npz) and the [procedure](../../PROCEDURE.md).
 
 ### 99% at both stages
 
-The default rule accepts a digit as soon as the leading mean stroke score reaches 99%. Only lower scores go to the second machine. There, the same digit must be the sole candidate reaching a 99% Yes score in each of the 28 × 28 and 56 × 56 views. Any of the four leaders can win. Conflicts, missing votes and blank inputs return Unknown. A score of exactly 99% qualifies at either stage.
+The default Python rule accepts a digit as soon as the leading mean stroke score reaches 99%. Only lower scores go to the second machine. There, apply the 95% ambiguity check across all ten detectors. If there is no conflict, the same digit must be the sole candidate reaching a 99% Yes score in each of the 28 × 28 and 56 × 56 views. Any of the four leaders can win. Missing votes and blank inputs return Unknown.
 
-| Stage | Received | Correct | Wrong | Forwarded | Unknown |
-|---|---:|---:|---:|---:|---:|
-| Stroke readers | 10,000 | 9,538 | 1 | 461 | 0 |
-| Individual detectors | 461 | 93 | 7 | 0 | 361 |
-| Final | 10,000 | 9,631 | 8 | 0 | 361 |
+| Stage | Received | Correct | Wrong | Forwarded | Ambiguous | Unknown |
+|---|---:|---:|---:|---:|---:|---:|
+| Stroke readers | 10,000 | 9,538 | 1 | 461 | 0 | 0 |
+| Individual detectors | 461 | 86 | 5 | 0 | 38 | 332 |
+| Final | 10,000 | 9,624 | 6 | 0 | 38 | 332 |
 
-Coverage was **96.39%** and accuracy among answers was **99.917%**. The second machine answered 100 difficult cases and got 93 right. Its Yes score is not a calibrated probability of correctness. Among the 361 Unknowns, 357 lacked a qualifying vote in at least one view, two had multiple qualifying digits and two had conflicting winners. The validation run recorded 9,615 correct, 14 wrong and 371 Unknown.
+Coverage was **96.30%** and accuracy among answers was **99.938%**. The second machine answered 91 difficult cases and got 86 right. Its Yes scores are uncalibrated. The validation run recorded 9,608 correct, 9 wrong, 59 Ambiguous and 324 Unknown.
 
 Open image 214 to see a 9 with a stroke score of 98.42%. The digit detector returned 99.30% and 99.22%, so the second machine accepted it. Image 8408 shows the one mistake that passed stage 1. The **Sent to stage 2** and **Stage 2 answered** filters show all referrals and their accepted subset.
 
@@ -65,8 +65,8 @@ Run from `output/chunk-accuracy` with a batch of 28 × 28 unsigned byte images, 
 import candidate_check as cc
 
 model = cc.load()
-digits = cc.predict(model, images)      # 99% at both stages, -1 for Unknown
-reply = cc.is_digit(model, images, 7)  # 1 Yes, 0 No, -1 Unknown
+digits = cc.predict(model, images)      # 0–9, -1 Unknown, -2 Ambiguous
+reply = cc.is_digit(model, images, 7)  # 1 Yes, 0 No, -1 Unknown, -2 Ambiguous
 
 # Diagnostic comparison runs all detectors for all images.
 evidence = cc.inspect(model, images)
@@ -75,7 +75,7 @@ reading = cc.decisions(evidence)["cascade"]
 strict = cc.decisions(evidence)["strict"]
 ```
 
-In 99% → 99% mode every question about an unresolved image returns Unknown. Both `predict` and `is_digit` skip the second machine for direct answers. Pass `rule="strict"` to use the previous rule.
+In 99% → 99% mode every question about an unresolved image returns its specific reason, Ambiguous or Unknown. Both `predict` and `is_digit` skip the second machine for direct answers. Pass `rule="strict"` to use the previous rule.
 
 To repeat the comparison in a fresh directory, use the saved stroke and specialist checkpoints. The first script replays the earlier comparison. The [viewer builder](candidate_report.py) scores the new two-stage rule on validation and test images and checks it against the saved evidence. The [source snapshot](verify/candidate_check_at_selection.py.txt) preserves the earlier rules at selection time. The Python tests check the saved `verify` folder. Browser tests need Playwright and Chromium or `$env:BROWSER_CHANNEL = "chrome"` with installed Chrome.
 

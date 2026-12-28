@@ -1,28 +1,32 @@
 {
   "cutoff": 0.99,
   "rival_veto": 0.5,
+  "ambiguity_cutoff": 0.95,
   "test": {
     "correct": 7895,
     "wrong": 0,
-    "unknown": 2105,
+    "unknown": 1978,
     "answered": 7895,
     "coverage": 78.95,
-    "accuracy": 100.0
+    "accuracy": 100.0,
+    "ambiguous": 127
   },
   "validation": {
     "correct": 7742,
     "wrong": 0,
-    "unknown": 2258,
+    "unknown": 2085,
     "answered": 7742,
     "coverage": 77.42,
-    "accuracy": 100.0
+    "accuracy": 100.0,
+    "ambiguous": 173
   },
   "counts": {
     "yes": 7895,
     "no": 71055,
-    "unknown": 21050,
+    "unknown": 19780,
+    "ambiguous": 1270,
     "false_yes": 0,
     "false_no": 0
   },
-  "predictions": "20a7ff1f38e68c83b99e9757e255ac9d9f67f093294438a59650b88ee5cbc178"
+  "predictions": "0504a50f34e36d61754fd40cec2957d52f00cda0802977e300bd4ea75dd2149c"
 }

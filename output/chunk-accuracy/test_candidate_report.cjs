@@ -29,6 +29,9 @@ const {chromium}=require("playwright");
     }
     assert.equal(await page.evaluate(()=>groups.referred.length),stats.forwarded);
     assert.equal(await page.evaluate(()=>groups.second.length),stats.second.answered);
+    assert.equal(await number("#ambiguous"),stats.overall.ambiguous);
+    await page.selectOption("#filter","ambiguous");
+    assert.equal(await page.textContent("#answer"),"Ambiguous");
     await page.selectOption("#filter","direct");
     assert.match(await page.textContent("#reason"),/Stage 2 was skipped/);
     await page.selectOption("#filter","second");
@@ -49,9 +52,14 @@ const {chromium}=require("playwright");
       det[1][7]=det[0][4]=.99;
       return [a,b,c,choose(r,det,"cascade")];
     });
-    assert.deepEqual(boundary,[4,7,-1,-1]);
+    assert.deepEqual(boundary,[4,7,-1,-2]);
     const agreement=JSON.parse(fs.readFileSync(path.join(dir,"agreement.json"),"utf8"));
     await page.click('#modes button[value="agreement"]');
+    assert.equal(await number("#ambiguous"),agreement.test.ambiguous);
+    await page.locator("#index").fill("449");
+    await page.locator("#index").press("Enter");
+    assert.equal(await page.textContent("#answer"),"Ambiguous");
+    assert.match(await page.textContent("#reason"),/3 and 5 each reached 95%/);
     for(const [id,key] of [["#right","correct"],["#wrong","wrong"],["#unknown","unknown"]]){
       assert.equal(await number(id),agreement.test[key]);
     }
@@ -82,7 +90,7 @@ const {chromium}=require("playwright");
     await ask(0);
     assert.equal(await page.textContent("#verdict"),"No");
     await page.click('#modes button[value="cascade"]');
-    assert.equal(await page.textContent("#verdict"),"Unknown");
+    assert.equal(await page.textContent("#verdict"),"Ambiguous");
     await page.click("#draw");
     assert.equal(await page.textContent("#verdict"),"Unknown");
     await page.evaluate(()=>{
@@ -156,12 +164,12 @@ const {chromium}=require("playwright");
     console.log("Questions, modes, conflict filters, drawing and layouts passed.");
     if(process.argv.includes("--all")){
       const result=await page.evaluate(()=>{
-        const counts={yes:0,no:0,unknown:0,false_yes:0,false_no:0},errors=[];
+        const counts={yes:0,no:0,unknown:0,ambiguous:0,false_yes:0,false_no:0},errors=[];
         for(let i=0;i<10000;i++){
           const r=read(imageAt(i)),v=stored(i);
           for(const [key,expected] of Object.entries(data.choices)){
             const pick=choose(r,v,key);
-            if((pick<0?"-":String(pick))!==expected[i])errors.push([key,i]);
+            if((pick===AMBIGUOUS?"?":pick<0?"-":String(pick))!==expected[i])errors.push([key,i]);
           }
           const selection=choose(r,v,data.mode);
           for(let d=0;d<10;d++){

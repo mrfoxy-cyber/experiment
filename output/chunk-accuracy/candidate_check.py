@@ -16,6 +16,8 @@ MIN_STROKE = .95
 TOP = 4
 DEFAULT_RULE = "cascade"
 CUTOFF = .99
+AMBIGUITY_CUTOFF = .95
+AMBIGUOUS = -2
 NO, YES = 0, 1
 
 
@@ -70,6 +72,15 @@ def sole_vote(digits, votes, cutoff):
     return endorsed.masked_fill(~unique, UNKNOWN)
 
 
+def competing_digits(detectors):
+    """Count each digit once even if both views give it a strong Yes."""
+    return detectors.amax(dim=1) >= AMBIGUITY_CUTOFF
+
+
+def mark_ambiguity(labels, detectors):
+    return labels.masked_fill(competing_digits(detectors).sum(1) >= 2, AMBIGUOUS)
+
+
 def cascade(strokes, second):
     """The callback receives only indices that need the second machine."""
     labels, best = u.decide(strokes, CUTOFF)
@@ -79,7 +90,8 @@ def cascade(strokes, second):
         ev = Evidence(strokes[ids], second(ids))
         if ev.detectors.shape != (len(ids),2,10) or not torch.isfinite(ev.detectors).all():
             raise ValueError("Invalid detector scores")
-        labels[ids] = sole_vote(ev.candidates(), ev.votes(), CUTOFF)
+        winner = sole_vote(ev.candidates(), ev.votes(), CUTOFF)
+        labels[ids] = mark_ambiguity(winner, ev.detectors)
     return labels
 
 
@@ -91,7 +103,7 @@ def agreement(evidence):
     support = detectors.gather(2,leader).squeeze(2)
     alone = (detectors >= .5).sum(2) == 1
     accepted = ((support >= CUTOFF) & alone).all(1)
-    return first.masked_fill(~accepted, UNKNOWN)
+    return mark_ambiguity(first.masked_fill(~accepted, UNKNOWN), detectors)
 
 
 def decisions(evidence):
@@ -116,7 +128,7 @@ def decisions(evidence):
 
 @torch.inference_mode()
 def predict(model, images, rule=DEFAULT_RULE):
-    """Return one digit per image or -1 for Unknown."""
+    """Return a digit, -1 for Unknown or -2 for Ambiguous."""
     if rule == "cascade":
         strokes = u.scores(model["strokes"], images)
         def second(ids):
@@ -132,7 +144,7 @@ def checks(evidence, rule=DEFAULT_RULE):
     digits = torch.arange(10, device=decision.device)
     answers = (decision[:,None] == digits).long()
     if rule in ("cascade", "agreement"):
-        return answers.masked_fill(decision[:,None] == UNKNOWN, UNKNOWN)
+        return torch.where(decision[:,None] < 0, decision[:,None], answers)
     # Even when the digit is unknown, both detectors can rule out a remote
     # alternative. Never reject a finalist just because it lost the vote.
     outside = torch.ones_like(answers, dtype=torch.bool)
@@ -158,9 +170,9 @@ def check(evidence, digit, rule=DEFAULT_RULE):
 
 
 def is_digit(model, images, digit, rule=DEFAULT_RULE):
-    """Return 1 for Yes, 0 for No or -1 for Unknown."""
+    """Return 1 for Yes, 0 for No, -1 for Unknown or -2 for Ambiguous."""
     if rule == "cascade":
         labels = predict(model, images, rule)
         target = _target(digit, labels.device, labels.shape)
-        return (labels == target).long().masked_fill(labels == UNKNOWN, UNKNOWN)
+        return torch.where(labels < 0, labels, (labels == target).long())
     return check(inspect(model, images), digit, rule)

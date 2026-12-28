@@ -53,6 +53,6 @@ if __name__ == "__main__":
     copyfile(LAB / "verify/agreement.json", SITE / "agreement.json")
     with np.load(ROOT / "data/mnist.npz", allow_pickle=False) as archive:
         images = archive["x_test"]
-        for i in (214, 6576, 8408):
+        for i in (214, 449, 6576, 8408):
             (SITE / f"digit-{i}.png").write_bytes(gray_png(images[i]))
     (SITE / ".nojekyll").touch()

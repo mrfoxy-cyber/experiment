@@ -25,23 +25,30 @@ def summarize(evidence, y):
     return rows
 
 
+def counts(decisions, y):
+    """Exclude both kinds of abstention from coverage and answer accuracy."""
+    totals = u.counts(decisions.masked_fill(decisions == cc.AMBIGUOUS, UNKNOWN), y)
+    totals["ambiguous"] = int((decisions == cc.AMBIGUOUS).sum())
+    totals["unknown"] -= totals["ambiguous"]
+    return totals
+
+
 def stages(evidence, y):
     """Count first and second decisions separately, including conflicts."""
     first, best = u.decide(evidence.strokes, cc.CUTOFF)
     final = cc.decisions(evidence)["cascade"]
     sent = (first == UNKNOWN) & (best > .1)
     qualified = evidence.votes()[sent] >= cc.CUTOFF
-    counts = qualified.sum(2)
-    multiple = (counts > 1).any(1)
-    missing = (counts == 0).any(1) & ~multiple
-    disagree = (counts == 1).all(1) & ~qualified.all(1).any(1)
-    answered = sent & (final != UNKNOWN)
+    votes = qualified.sum(2)
+    missing = (votes == 0).any(1) & (final[sent] == UNKNOWN)
+    answered = sent & (final >= 0)
     changed = answered & (final != evidence.candidates()[:,0])
-    return dict(cutoff=cc.CUTOFF, first=u.counts(first,y), forwarded=int(sent.sum()),
-                second=u.counts(final[sent],y[sent]) if sent.any() else None,
-                multiple=int(multiple.sum()), missing=int(missing.sum()), disagree=int(disagree.sum()),
+    return dict(cutoff=cc.CUTOFF, ambiguity_cutoff=cc.AMBIGUITY_CUTOFF,
+                first=counts(first,y), forwarded=int(sent.sum()),
+                second=counts(final[sent],y[sent]) if sent.any() else None,
+                missing=int(missing.sum()),
                 switched=int(changed.sum()), switched_correct=int((changed & (final==y)).sum()),
-                overall=u.counts(final,y), wrong_ids=torch.where((final != UNKNOWN)&(final != y))[0].tolist())
+                overall=counts(final,y), wrong_ids=torch.where((final >= 0)&(final != y))[0].tolist())
 
 
 def replay(evidence, y):
