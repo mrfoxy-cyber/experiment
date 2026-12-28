@@ -8,9 +8,9 @@
 
 ### Tiered votes
 
-The default accepts the original digit immediately above 99.9% and returns Ambiguous below 75%. From 99% through 99.9%, the original digit must rank first without a tie in both views. It has no minimum Yes score, but any rival reaching 95% blocks the answer. From 90% to below 99%, the original digit needs over 50% in both views. From 75% to below 90%, it needs at least 99% in both. In those two lower ranges, every rival must stay below 25% in each view. All failed checks give Ambiguous, even if both views favor the same rival.
+The default accepts the original digit immediately above 99.9% and returns Ambiguous below 75%. From 99% through 99.9%, only the 56 × 56 view votes. The original digit must rank first without a tie. It has no minimum Yes score, but any rival reaching 95% blocks the answer. From 90% to below 99%, the original digit needs over 50% in both views. From 75% to below 90%, it needs at least 99% in both. In those two lower ranges, every rival must stay below 25% in each view. All failed checks give Ambiguous, even if both views favor the same rival.
 
-On the reused 10,000-image test set, the first stage answered 8,838 directly. The second stage confirmed 614 in the highest range, 77 in the middle range and 9 in the lowest range. Of 9,538 answers, 9,536 were correct and two were wrong. The remaining 462 images were Ambiguous. No prediction switched to a rival. The validation split had 9,538 correct, zero wrong and 462 Ambiguous. These are exploratory results after inspecting the test data.
+On the reused 10,000-image test set, the first stage answered 8,838 directly. The second stage confirmed 643 in the highest range, 77 in the middle range and 9 in the lowest range. Of 9,567 answers, 9,565 were correct and two were wrong. The remaining 433 images were Ambiguous. No prediction switched to a rival. The validation split had 9,554 correct, zero wrong and 446 Ambiguous. These are exploratory results after inspecting the test data.
 
 ### Agreement for ambiguous drawings
 

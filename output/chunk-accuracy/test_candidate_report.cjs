@@ -29,7 +29,8 @@ const {chromium}=require("playwright");
     assert.equal(await number("#ambiguous"),current.stages.overall.ambiguous);
     assert.deepEqual(await page.evaluate(()=>[groups.direct.length,groups.high.length,groups.standard.length,
       groups.strictVotes.length,groups.low.length,groups.referred.length,groups.second.length]),
-      [8838,701,301,81,79,1083,700]);
+      [8838,701,301,81,79,1083,729]);
+    assert.deepEqual(await page.evaluate(()=>[groups.strong.includes(160),groups.strong.includes(791)]),[false,true]);
     await page.selectOption("#filter","rivals");
     assert.equal(await page.textContent("#answer"),"Ambiguous");
     assert.match(await page.textContent("#reason"),/cannot replace/);
@@ -62,12 +63,28 @@ const {chromium}=require("playwright");
     assert.deepEqual(await page.evaluate(()=>{
       const decide=(best,score,rival)=>{
         const votes=[Array(10).fill(0),Array(10).fill(0)];
-        votes[0][1]=.4;votes[1][1]=score;votes[1][9]=rival;
+        votes[0][9]=.999;votes[1][1]=score;votes[1][9]=rival;
         return choose({guess:1,best,order:[1,2,3,4]},votes,"two_view");
       };
       return [decide(.989999,.42,.41),decide(.99,.42,.41),decide(.999,.999,.949999),
         decide(.99,.999,.95),decide(.99,.42,.42),decide(.99,.42,.43),decide(.99,.42,.99)];
     }),[-2,1,1,-2,-2,-2,-2]);
+    assert.deepEqual(await page.evaluate(()=>{
+      switchMode(true);
+      const original=detector,calls=[];
+      detector=(net,img,n,grid)=>{calls.push(n);return original(net,img,n,grid)};
+      try{
+        reading=readDrawing(imageAt(160));
+        const check=mode=>{
+          rule=mode;display();
+          return [$("answer").textContent,$("evidence").rows[0].cells[2].textContent==="—",calls.length];
+        };
+        const states=[check("two_view"),check("agreement"),check("two_view")];
+        return [states,calls.slice(0,10).every(n=>n===56),calls.slice(10).every(n=>n===28)];
+      }finally{
+        detector=original;rule="two_view";switchMode(false);
+      }
+    }),[[["4",true,10],["Ambiguous",false,20],["4",true,20]],true,true]);
     await page.selectOption("#filter","all");
     await page.click('#modes button[value="cascade"]');
     const stats=checks.stages;

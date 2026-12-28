@@ -70,12 +70,13 @@ function detector(net,x,n,grid){
   for(let i=0;i<95;i++)z+=w["base.head.weight"][i]*curve("hidden",i,raw[i]);
   return 1/(1+Math.exp(5-10*curve("output",0,z)));
 }
-function detect(pixels){
+function detect(pixels,largeOnly=false,cached=[]){
   const x=Float32Array.from(pixels,v=>v/255);
-  return [x,enlarged(x)].map((img,i)=>{
-    const n=i?56:28,grid=inkGrid(img,n);
+  function score(img,n){
+    const grid=inkGrid(img,n);
     return data.detectors.map(net=>detector(net,img,n,grid));
-  });
+  }
+  return [largeOnly?null:score(x,28),cached[1]??score(enlarged(x),56)];
 }
 const AMBIGUOUS=-2;
 function competingDigits(votes){
@@ -98,6 +99,7 @@ function choose(reading,votes,rule){
   if(rule==="two_view"){
     if(best>data.directCutoff)return guess;
     if(best<data.minConfirm)return AMBIGUOUS;
+    if(best>=data.highCutoff)return confirms(votes[1],guess,best)?guess:AMBIGUOUS;
     return votes.every(view=>confirms(view,guess,best))?guess:AMBIGUOUS;
   }
   if(rule==="cascade"&&best>=data.cutoff)return guess;

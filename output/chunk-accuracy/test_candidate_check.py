@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -38,12 +39,12 @@ class Rules(unittest.TestCase):
             return votes[ids]
         expected = [1,1,1,-2,-2,-2,-2,-2,1]
         self.assertEqual(cc.cascade(readings,detector,"two_view").tolist(),expected)
-        self.assertEqual(calls,[list(range(1,9))])
+        self.assertEqual(calls,[[1,2],list(range(3,9))])
         ev = cc.Evidence(readings,votes)
         self.assertEqual(cc.decisions(ev)[cc.DEFAULT_RULE].tolist(),expected)
         self.assertTrue(cc.checks(ev)[4].eq(cc.AMBIGUOUS).all())
 
-    def test_high_confidence_needs_unique_leads_without_strong_rivals(self):
+    def test_high_confidence_only_checks_the_large_view(self):
         readings = torch.zeros(8,10,dtype=torch.float64)
         readings[:,1] = torch.tensor([.989999,.99,.999,.99,.99,.99,.99,.999001],dtype=readings.dtype)
         readings[:,2] = 1-readings[:,1]
@@ -51,13 +52,20 @@ class Rules(unittest.TestCase):
         votes[:,:,1] = .42
         votes[:,:,9] = .41
         votes[2:4,:,1] = .999
-        votes[2,0,9] = .949999
+        votes[2,1,9] = .949999
         votes[3,1,9] = .95
-        votes[4,0,9] = .42
+        votes[4,1,9] = .42
         votes[5,1,9] = .43
         votes[6:,0,9] = .99
-        result = cc.cascade(readings,lambda ids:votes[ids],"two_view")
-        self.assertEqual(result.tolist(),[-2,1,1,-2,-2,-2,-2,1])
+        def both(ids):
+            self.assertEqual(ids.tolist(),[0])
+            return votes[ids]
+        def large(ids):
+            self.assertEqual(ids.tolist(),[1,2,3,4,5,6])
+            return votes[ids,1]
+        result = cc.cascade(readings,both,"two_view",large_only=large)
+        self.assertEqual(result.tolist(),[-2,1,1,-2,-2,-2,1,1])
+        self.assertEqual(cc.decisions(cc.Evidence(readings,votes))["two_view"].tolist(),result.tolist())
 
     def test_strong_confirmation_and_skipped_bands(self):
         readings = torch.zeros(8,10,dtype=torch.float64)
@@ -76,7 +84,7 @@ class Rules(unittest.TestCase):
             return votes[ids]
         labels = cc.cascade(readings,detector,"two_view")
         self.assertEqual(labels.tolist(),[-2,1,-2,-2,-2,1,-2,1])
-        self.assertEqual(calls,[[1,2,3,4,5,6]])
+        self.assertEqual(calls,[[6],[1,2,3,4,5]])
 
     def test_released_predictions_never_change_digit(self):
         root = ca.HERE/"verify"
@@ -91,7 +99,7 @@ class Rules(unittest.TestCase):
             np.testing.assert_array_equal((best>=.75)&(best<=.999),saved["forwarded"])
             self.assertEqual(prediction[[3073,6011,339,4497,115]].tolist(),[-2,-2,6,-2,-2])
             self.assertEqual(prediction[214].item(),9)
-            self.assertEqual(prediction[[844,160,8]].tolist(),[8,-2,-2])
+            self.assertEqual(prediction[[844,160,8,791,1822]].tolist(),[8,4,-2,-2,6])
 
     def test_strong_votes_count_distinct_digits_across_both_views(self):
         ev = example()
@@ -181,14 +189,15 @@ class Rules(unittest.TestCase):
     def test_both_views_and_unique_support(self):
         ev = example()
         ev.detectors[0,0,9] = .5
-        # A 50% rival trails the original 4 in the high confidence band.
+        # A change in the small view cannot affect the high confidence band.
         self.assertEqual(cc.decisions(ev)["two_view"].item(),4)
         self.assertTrue(all(int(a)==-1 for k,a in cc.decisions(ev).items() if k not in ("cascade","two_view")))
         ev.detectors[0,0,4] = .1
-        self.assertEqual(cc.decisions(ev)["two_view"].item(),cc.AMBIGUOUS)
+        self.assertEqual(cc.decisions(ev)["two_view"].item(),4)
         self.assertEqual(cc.decisions(ev)["override"].item(),-1)
         ev.detectors[0,1,4] = .1
         ev.detectors[0,1,9] = .9
+        self.assertEqual(cc.decisions(ev)["two_view"].item(),cc.AMBIGUOUS)
         self.assertEqual(cc.decisions(ev)["override"].item(),9)
         self.assertEqual(cc.check(ev,9,"strict").item(),cc.UNKNOWN)
 
@@ -233,7 +242,10 @@ class Rules(unittest.TestCase):
         self.assertEqual(cc.predict(model,pixels,"cascade").tolist(),[4,-2,5,-1,-1])
         self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0],"cascade").tolist(),[1,-2,0,-1,-1])
         self.assertEqual(cc.is_digit(model,pixels,7,"cascade").tolist()[:2],[0,-2])
-        self.assertEqual(cc.predict(model,pixels).tolist(),[4,-2,5,4,-2])
+        with patch.object(cc.native,"grid",wraps=cc.native.grid) as grid:
+            self.assertEqual(cc.predict(model,pixels).tolist(),[4,-2,5,4,-2])
+        self.assertCountEqual([tuple(call.args[0].shape) for call in grid.call_args_list],
+                              [(2,56,56),(1,28,28),(1,56,56)])
         self.assertEqual(cc.is_digit(model,pixels,7).tolist(),[0,-2,0,0,-2])
 
 

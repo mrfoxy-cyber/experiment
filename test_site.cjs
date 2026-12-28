@@ -19,7 +19,8 @@ const drawing=require("./output/chunk-accuracy/test_drawing.cjs");
     await page.locator("nav a").first().click();
     const cases=[
       [3073,"Ambiguous"],[6011,"Ambiguous"],[214,"9"],[449,"Ambiguous"],[8408,"5"],
-      [0,"7"],[339,"6"],[4497,"Ambiguous"],[115,"Ambiguous"],[844,"8"],[160,"Ambiguous"]
+      [0,"7"],[339,"6"],[4497,"Ambiguous"],[115,"Ambiguous"],[844,"8"],[160,"4"],
+      [791,"Ambiguous"],[1822,"6"]
     ];
     assert.equal(await page.locator("a.example").count(),cases.length);
     assert.ok(await page.evaluate(()=>[...document.images].every(img=>img.naturalWidth===28)));
@@ -50,8 +51,12 @@ const drawing=require("./output/chunk-accuracy/test_drawing.cjs");
       if(image===0)assert.match(await page.textContent("#reason"),/Stage 2 was skipped/);
       if(image===339||image===4497)assert.match(await page.textContent("#reason"),/at least 99%/);
       if(image===115)assert.match(await page.textContent("#reason"),/Below 75%.*skipped/);
-      if(image===844)assert.match(await page.textContent("#reason"),/rank 8 first.*below 95%/);
-      if(image===160)assert.match(await page.textContent("#reason"),/4 and 8 each reached 95%/);
+      if([8408,844,160,791,1822].includes(image)){
+        assert.match(await page.textContent("#reason"),/56 × 56 view ranks.*below 95%/);
+        assert.ok(await page.evaluate(()=>[...$("evidence").rows].every(row=>
+          row.cells[2].textContent==="—"&&row.cells[3].textContent.includes("%"))));
+      }
+      if(image===791)assert.match(await page.textContent("#note"),/9 .*95\.29/);
     }
     await page.goto(new URL("reader.html",base).href);
     await page.waitForSelector("#ranking .rank");
