@@ -82,16 +82,19 @@ const AMBIGUOUS=-2;
 function competingDigits(votes){
   return Array.from({length:10},(_,i)=>i).filter(d=>votes.some(view=>view[d]>=data.ambiguityCutoff));
 }
-function viewWinner(view){
-  const best=Math.max(...view),digit=view.indexOf(best);
-  const rival=Math.max(...view.filter((score,d)=>d!==digit));
-  return {digit,best,rival};
+function voteFor(view,guess){
+  let rival=guess===0?1:0;
+  for(let d=0;d<view.length;d++){
+    if(d!==guess&&view[d]>view[rival])rival=d;
+  }
+  const score=view[guess],other=view[rival];
+  return {score,rival,other,yes:score>0&&score>=data.voteRatio*other};
 }
-function confirms(view,guess,best){
-  const {digit,best:score,rival}=viewWinner(view);
-  if(digit!==guess)return false;
-  if(best>=data.highCutoff)return score>rival&&rival<data.ambiguityCutoff;
-  return rival<data.rivalCeiling&&(best<data.standardCutoff?score>=data.strongVote:score>data.voteFloor);
+function ratioConfirmed(votes,guess,best){
+  return voteFor(votes[1],guess).yes&&(best>=data.highCutoff||voteFor(votes[0],guess).yes);
+}
+function needsSmallCheck(large,guess,best){
+  return best>data.dualStroke&&large[guess]>data.dualVote&&!voteFor(large,guess).yes;
 }
 function choose(reading,votes,rule){
   if(reading.flat)return rule==="two_view"?AMBIGUOUS:-1;
@@ -99,8 +102,9 @@ function choose(reading,votes,rule){
   if(rule==="two_view"){
     if(best>data.directCutoff)return guess;
     if(best<data.minConfirm)return AMBIGUOUS;
-    if(best>=data.highCutoff)return confirms(votes[1],guess,best)?guess:AMBIGUOUS;
-    return votes.every(view=>confirms(view,guess,best))?guess:AMBIGUOUS;
+    if(ratioConfirmed(votes,guess,best))return guess;
+    const dual=best>data.dualStroke&&votes[0]&&votes.every(view=>view[guess]>data.dualVote);
+    return dual?guess:AMBIGUOUS;
   }
   if(rule==="cascade"&&best>=data.cutoff)return guess;
   if((rule==="agreement"||rule==="cascade")&&competingDigits(votes).length>=2)return AMBIGUOUS;

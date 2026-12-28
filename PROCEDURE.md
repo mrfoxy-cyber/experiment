@@ -1,6 +1,6 @@
 # Training, verification and replay
 
-[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See thirteen decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
+[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See seventeen decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
 
 ## 1. Prepare the images
 
@@ -32,25 +32,27 @@ The detectors use 20 filters with four regional maxima each, eight spatial relat
 
 [Python decisions](output/chunk-accuracy/candidate_check.py) · [Browser decisions](output/chunk-accuracy/candidate.js) · [Recorded results](output/chunk-accuracy/verify/two_view.json)
 
-### Tiered votes, the default
+### 10× votes, the default
 
-Use the top mean stroke score before rounding. The first digit is the only candidate for acceptance.
+Use unrounded scores. Only the leading stroke digit can be accepted. If neither check succeeds, the reading and all ten proposed-digit questions return Ambiguous (−2).
 
-1. Above 99.9%, accept the digit without running the detectors. Below 75%, return Ambiguous without running the detectors.
-2. From 99% through exactly 99.9%, check all ten digit detectors only on the 56 × 56 enlargement. The original digit must lead every other digit without a tie. There is no minimum Yes score. Any rival reaching 95% blocks acceptance. The 28 × 28 input still feeds the stroke readers and supplies the pixels for the enlargement. The separate 28 × 28 detector pass is skipped.
-3. From 90% to below 99%, require a score above 50% for the original digit in both views. From 75% to below 90%, require at least 99% for it in both views. In these two ranges, any rival reaching 25% in either view blocks acceptance.
-4. If any check fails, return Ambiguous (−2) for the reading and all ten proposed-digit questions. Even unanimous support for another digit cannot change the first choice.
+1. Above 99.9% on strokes, accept the digit without running the detectors. Below 75%, return Ambiguous without running the detectors.
+2. In each required view, compare the proposed digit with all nine rivals, including digits outside the displayed shortlist. The Yes condition is a positive score at least 10 times the largest rival score. Equality qualifies. All-zero scores do not qualify. Multiply the rival score by 10 before comparing to avoid dividing by zero.
+3. From 75% to below 99%, require that condition independently in the 28 × 28 image and its 56 × 56 enlargement. From 99% through 99.9%, check just the 56 × 56 ratio.
+4. If the ratio check fails and the leading stroke score is strictly above 95%, the original digit can still pass when **both** detector scores for it are strictly above 99%. This check has no rival veto. In the 99% through 99.9% range, run the extra 28 × 28 detector pass only if the 56 × 56 score exceeds 99% and the ratio failed. In this run 179 test images needed that extra pass.
 
 | First score | Images | Accepted | Wrong among accepted | Ambiguous |
 |---|---:|---:|---:|---:|
 | Above 99.9% | 8,838 | 8,838 | 0 | 0 |
-| 99% through 99.9% | 701 | 643 | 1 | 58 |
-| 90% to below 99% | 301 | 77 | 1 | 224 |
-| 75% to below 90% | 81 | 9 | 0 | 72 |
+| 99% through 99.9% | 701 | 431 | 1 | 270 |
+| 90% to below 99% | 301 | 77 | 0 | 224 |
+| 75% to below 90% | 81 | 6 | 0 | 75 |
 | Below 75% | 79 | 0 | 0 | 79 |
-| Overall | 10,000 | 9,567 | 2 | 433 |
+| Overall | 10,000 | 9,352 | 1 | 648 |
 
-Validation produced 9,554 correct, zero wrong and 446 Ambiguous. Compared with the previous rule, 29 test images and 16 validation images changed from Ambiguous to correct. On the test set, the original prediction was wrong on [image 1901](https://mrfoxy-cyber.github.io/experiment/index.html?image=1901#test) and [image 8408](https://mrfoxy-cyber.github.io/experiment/index.html?image=8408#test) despite passing the required detector checks. Images 4497 and 7216 remain Ambiguous. No accepted answer changed digits. This is a retrospective evaluation on previously seen data.
+The ratio check confirmed 318 test images. The second condition confirmed 196 more, including 12 where a rival scored at least 95%. All 196 matched the saved labels. Validation produced 9,345 correct, zero wrong and 655 Ambiguous.
+
+Compared with the previous rule, [image 1901](https://mrfoxy-cyber.github.io/experiment/index.html?image=1901#test) changed from an error to Ambiguous. [Image 8408](https://mrfoxy-cyber.github.io/experiment/index.html?image=8408#test) remains wrong. The 56 × 56 score for 5 is 10.46 times the score for 8, the true label. These results are retrospective because the images were used in earlier experiments.
 
 ### Earlier modes that distinguish strong conflicts from weak evidence
 

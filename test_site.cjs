@@ -19,8 +19,8 @@ const drawing=require("./output/chunk-accuracy/test_drawing.cjs");
     await page.locator("nav a").first().click();
     const cases=[
       [3073,"Ambiguous"],[6011,"Ambiguous"],[214,"9"],[449,"Ambiguous"],[8408,"5"],
-      [0,"7"],[339,"6"],[4497,"Ambiguous"],[115,"Ambiguous"],[844,"8"],[160,"4"],
-      [791,"Ambiguous"],[1822,"6"]
+      [0,"7"],[339,"Ambiguous"],[4497,"Ambiguous"],[115,"Ambiguous"],[844,"8"],[160,"4"],
+      [791,"5"],[1822,"Ambiguous"],[542,"8"],[1292,"Ambiguous"],[1737,"5"],[1901,"Ambiguous"]
     ];
     assert.equal(await page.locator("a.example").count(),cases.length);
     assert.ok(await page.evaluate(()=>[...document.images].every(img=>img.naturalWidth===28)));
@@ -47,16 +47,23 @@ const drawing=require("./output/chunk-accuracy/test_drawing.cjs");
         assert.equal(await page.textContent("#answer"),"Ambiguous");
         assert.match(await page.textContent("#reason"),/3 and 5 each reached 95%/);
       }
-      if(image===8408)assert.match(await page.textContent("#reason"),/below 95%.*wrong/);
+      if(image===8408){
+        assert.match(await page.textContent("#reason"),/at least 10×.*wrong/);
+        assert.match(await page.textContent("#note"),/10\.46× vs 8/);
+      }
       if(image===0)assert.match(await page.textContent("#reason"),/Stage 2 was skipped/);
-      if(image===339||image===4497)assert.match(await page.textContent("#reason"),/at least 99%/);
+      if([339,4497,1901,1822].includes(image))assert.match(await page.textContent("#reason"),/fell short of 10×/);
       if(image===115)assert.match(await page.textContent("#reason"),/Below 75%.*skipped/);
-      if([8408,844,160,791,1822].includes(image)){
-        assert.match(await page.textContent("#reason"),/56 × 56 view ranks.*below 95%/);
+      if([8408,844,1822].includes(image)){
         assert.ok(await page.evaluate(()=>[...$("evidence").rows].every(row=>
           row.cells[2].textContent==="—"&&row.cells[3].textContent.includes("%"))));
       }
-      if(image===791)assert.match(await page.textContent("#note"),/9 .*95\.29/);
+      if([160,791,542].includes(image)){
+        assert.match(await page.textContent("#reason"),/exceeded 95%.*above 99%/);
+        assert.match(await page.textContent("#note"),/28 × 28.*56 × 56/);
+      }
+      if(image===1292)assert.match(await page.textContent("#reason"),/extra 28 × 28 vote.*did not exceed 99%/);
+      if(image===1737)assert.match(await page.textContent("#note"),/11\.03× vs 2.*26\.66× vs 2/);
     }
     await page.goto(new URL("reader.html",base).href);
     await page.waitForSelector("#ranking .rank");

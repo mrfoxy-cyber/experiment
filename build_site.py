@@ -52,6 +52,6 @@ if __name__ == "__main__":
     copyfile(LAB / "verify/two_view.json", SITE / "two_view.json")
     with np.load(ROOT / "data/mnist.npz", allow_pickle=False) as archive:
         images = archive["x_test"]
-        for i in (0, 115, 160, 214, 339, 449, 791, 844, 1822, 3073, 4497, 6011, 8408):
+        for i in (0, 115, 160, 214, 339, 449, 542, 791, 844, 1292, 1737, 1822, 1901, 3073, 4497, 6011, 8408):
             (SITE / f"digit-{i}.png").write_bytes(gray_png(images[i]))
     (SITE / ".nojekyll").touch()

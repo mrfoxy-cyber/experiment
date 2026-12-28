@@ -62,7 +62,7 @@ __METRICS__
 <small id="note"></small>
 </article>
 </div></section>
-<footer><p>In Tiered votes, only the original digit can be confirmed. From 99% through 99.9%, only the 56 × 56 view votes. From 75% to under 99%, both views must confirm and every rival must stay below 25% in each. Failed checks and stroke scores below 75% are Ambiguous.</p>
+<footer><p>Each view compares the first choice with all nine rivals. An 80% score against an 8% rival meets the 10× rule. Above 95% on strokes, two votes above 99% also confirm the first choice. A rival can never replace it.</p>
 <p>The larger view uses the same handwriting. A 99% model score can still be wrong. The totals count images, and accuracy counts only answered images.</p>
 <a href="../README.md">Experiment notes</a> · <a href="two_view.json">Vote results</a> · <a href="agreement.json">Agreement results</a> · <a href="cascade.json">Stage results</a> · <a href="results.json">Earlier rules</a> · <a href="../unknown/Report.html">Original reader</a> · MNIST by Yann LeCun and Corinna Cortes, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
 </main>
@@ -70,7 +70,7 @@ __METRICS__
 __READER__
 __DETECTOR__
 const saved=unpack(data.saved);
-const rules={two_view:"Tiered votes",agreement:"Agreement",cascade:"99% → 99%",original:"Original",strict:"Strict",confirmed:"Confirmation",override:"Override"};
+const rules={two_view:"10× votes",agreement:"Agreement",cascade:"99% → 99%",original:"Original",strict:"Strict",confirmed:"Confirmation",override:"Override"};
 const descriptions={
   original:"Only the stroke readers decide, with a 99.9% cutoff.",
   strict:"Strong agreement at both sizes can resolve a reading as low as 99.5%.",
@@ -90,23 +90,31 @@ function format(x){
   if(x<.000001)return "&lt;0.0001%";
   return pct(x);
 }
-function voteReason(guess,best,det,decision,strong){
-  if(best>=data.highCutoff){
-    const large=viewWinner(det[1]);
-    if(decision>=0)return "The 56 × 56 view ranks "+guess+" first. Every rival stays below "+pct(data.ambiguityCutoff)+".";
-    if(large.best===large.rival)return "The 56 × 56 view has a tie for first place. It must rank "+guess+" first on its own.";
-    if(large.digit!==guess)return "The 56 × 56 view favors "+large.digit+". A rival cannot replace the original choice of "+guess+".";
-    return "The 56 × 56 view ranks "+guess+" first, but a rival reached "+pct(large.rival)+". Every rival must stay below "+pct(data.ambiguityCutoff)+".";
-  }
-  const [a,b]=det.map(viewWinner);
-  const required=best<data.standardCutoff?"at least "+pct(data.strongVote):"over "+pct(data.voteFloor);
-  if(decision>=0)return "Both votes for "+guess+" are "+required+". Every rival stays below "+pct(data.rivalCeiling)+".";
-  if(strong.length>=2)return new Intl.ListFormat("en").format(strong.map(String))+" each reached "+pct(data.ambiguityCutoff)+" or more. More than one digit fits.";
-  if(a.digit!==b.digit)return "The smaller view favors "+a.digit+" and the larger view favors "+b.digit+". Both must confirm "+guess+".";
-  if(a.digit!==guess)return "Both views favor "+a.digit+". A rival cannot replace the original choice of "+guess+".";
-  const rival=Math.max(a.rival,b.rival);
-  if(rival>=data.rivalCeiling)return "A rival scored "+pct(rival)+". Every rival must stay below "+pct(data.rivalCeiling)+" in both views.";
-  return "The weaker vote for "+guess+" was "+pct(Math.min(a.best,b.best))+". Both views must score "+required+".";
+function voteReason(guess,best,det,decision,dual){
+  if(dual)return "Strokes exceeded 95% and both views scored "+guess+" above 99%. The 10× margin was not needed.";
+  if(best>=data.highCutoff&&det[0])return "The 56 × 56 vote missed 10×. The extra 28 × 28 vote for "+guess+" did not exceed 99%.";
+  const views=det[0]?"Both views":"The 56 × 56 view";
+  const votes=det.filter(Boolean).map(view=>voteFor(view,guess));
+  if(decision>=0)return views+" confirmed "+guess+" by at least "+data.voteRatio+"× over the strongest rival.";
+  const lost=votes.find(v=>v.other>v.score);
+  if(lost)return "The detector for "+lost.rival+" scored higher than "+guess+". A rival cannot replace the original choice.";
+  if(votes.some(v=>!v.score))return "No positive vote for "+guess+" in a required view.";
+  const failed=!det[0]||votes[0].yes?"56 × 56":"28 × 28";
+  return "At "+failed+", the score for "+guess+" fell short of "+data.voteRatio+"× the strongest rival.";
+}
+function voteSummary(det,guess){
+  return det.map((view,i)=>{
+    if(!view)return "";
+    const {score,rival,other}=voteFor(view,guess);
+    const size=i?"56 × 56":"28 × 28";
+    if(!other)return size+(score?" · all rivals scored zero":" · all scores zero");
+    const ratio=score/other;
+    let label=ratio.toFixed(2)+"×";
+    if(ratio>0&&ratio<.01)label="<0.01×";
+    if(ratio>=1000)label="≥1,000×";
+    if(ratio<data.voteRatio&&Number(ratio.toFixed(2))>=data.voteRatio)label="<"+data.voteRatio+"×";
+    return size+" · "+label+" vs "+rival;
+  }).filter(Boolean).join("   |   ");
 }
 function display(){
   if(!drawing){
@@ -121,11 +129,14 @@ function display(){
   const direct=(cascade&&best>=data.cutoff)||(twoView&&best>data.directCutoff);
   const tooLow=twoView&&best<data.minConfirm;
   const skipped=direct||flat||tooLow;
-  const largeOnly=twoView&&!skipped&&best>=data.highCutoff;
-  if(drawing&&!skipped&&(!reading.det||(!largeOnly&&!reading.det[0])))
-    reading.det=detect(reading.pixels,largeOnly,reading.det);
+  const high=twoView&&!skipped&&best>=data.highCutoff;
+  if(drawing&&!skipped&&!reading.det)reading.det=detect(reading.pixels,high);
+  const largeOnly=high&&!needsSmallCheck(reading.det[1],guess,best);
+  if(drawing&&!skipped&&!largeOnly&&!reading.det[0])
+    reading.det=detect(reading.pixels,false,reading.det);
   const det=skipped?null:largeOnly?[null,reading.det[1]]:reading.det;
   const decision=choose(reading,det,rule);
+  const dual=twoView&&!skipped&&decision>=0&&!ratioConfirmed(det,guess,best);
   const ambiguous=decision===AMBIGUOUS;
   const active=det?det.filter(Boolean):[];
   const strong=ambiguous?competingDigits(active):[];
@@ -142,7 +153,7 @@ function display(){
   let why;
   if(flat)why="Draw a digit to start the check.";
   else if(tooLow)why="The highest stroke score was "+pct(best)+" for "+guess+". Below "+pct(data.minConfirm)+", stage 2 is skipped.";
-  else if(twoView&&!direct)why=voteReason(guess,best,det,decision,strong);
+  else if(twoView&&!direct)why=voteReason(guess,best,det,decision,dual);
   else if(ambiguous){
     const list=new Intl.ListFormat("en").format(strong.map(String));
     why=list+" each reached "+pct(data.ambiguityCutoff)+" or higher. More than one digit fits.";
@@ -177,9 +188,9 @@ function display(){
   function cell(view,d){
     const v=view[d];
     if(twoView){
-      if(d===guess)return confirms(view,guess,best)?"yes":"";
-      const conflict=best>=data.highCutoff?v>=view[guess]||v>=data.ambiguityCutoff:v>=data.rivalCeiling;
-      return conflict?"warm":"";
+      if(dual)return d===guess?"yes":"";
+      if(d===guess)return voteFor(view,guess).yes?"yes":"";
+      return data.voteRatio*v>view[guess]?"warm":"";
     }
     if(ambiguous&&v>=data.ambiguityCutoff)return "ambiguous";
     if(rule==="agreement"&&d!==guess&&v>=.5)return "warm";
@@ -189,9 +200,8 @@ function display(){
     (skipped?"<td>—</td><td>—</td>":det.map(view=>view?'<td class="'+cell(view,d)+'">'+format(view[d])+'</td>':"<td>—</td>").join(""))+'</tr>').join("");
   $("note").textContent=flat?"The drawing is centered before classification.":direct?"Stage 2 was skipped because the first machine answered.":extra?"The last row shows your chosen digit outside the top four.":"The two Yes scores are independent and need not sum to 100%.";
   if(tooLow&&!flat)$("note").textContent="The detectors can only confirm a first choice scoring at least "+pct(data.minConfirm)+".";
-  else if(strong.length>=2)$("note").textContent=(largeOnly?"56 × 56 votes":"Highest Yes scores for each digit")+" · "+strong.map(d=>d+" ("+pct(Math.max(...active.map(view=>view[d])))+")").join(", ");
-  else if(largeOnly)$("note").textContent="From 99% through 99.9%, only the 56 × 56 view votes. The 28 × 28 check is skipped.";
-  else if(twoView&&!skipped)$("note").textContent="Both votes for "+guess+" must be "+(best<data.standardCutoff?"at least "+pct(data.strongVote):"over "+pct(data.voteFloor))+". All nine rivals must stay below "+pct(data.rivalCeiling)+".";
+  else if(twoView&&!skipped)$("note").textContent=voteSummary(det,guess);
+  else if(strong.length>=2)$("note").textContent="Highest Yes scores for each digit · "+strong.map(d=>d+" ("+pct(Math.max(...active.map(view=>view[d])))+")").join(", ");
   else if(rule==="agreement"&&!flat)$("note").textContent="All ten detectors were checked. A rival reaching 50% prevents an answer.";
 }
 function selectGroup(){
@@ -204,7 +214,7 @@ function refresh(){
   groups={all:[],added:[],unknown:[],ambiguous:[],accepted:[],wrong:[],forced:[],conflict:[]};
   const twoView=rule==="two_view",sent=twoView?data.bands:rule==="cascade"?data.forwarded:null;
   if(sent)Object.assign(groups,{direct:[],referred:[],second:[]});
-  if(twoView)Object.assign(groups,{high:[],standard:[],strictVotes:[],low:[],rivals:[],strong:[]});
+  if(twoView)Object.assign(groups,{high:[],standard:[],strictVotes:[],low:[],dual:[],rivals:[],strong:[]});
   for(let i=0;i<data.truth.length;i++){
     const ans=data.choices[rule][i],label=data.truth[i];
     groups.all.push(i);
@@ -213,6 +223,7 @@ function refresh(){
         groups.referred.push(i);
         if(twoView)groups[sent[i]==="H"?"high":sent[i]==="M"?"standard":"strictVotes"].push(i);
         if(ans!=="-"&&ans!=="?")groups.second.push(i);
+        if(twoView&&data.dualConfirmed[i]==="1")groups.dual.push(i);
         if(rule==="two_view"&&data.rejectedRival[i]==="1")groups.rivals.push(i);
         if(twoView&&data.strongConflict[i]==="1")groups.strong.push(i);
       }else if(twoView&&sent[i]==="L")groups.low.push(i);
@@ -245,6 +256,7 @@ function refresh(){
   names.low="Below 75%";
   names.rivals="Rejected rivals";
   names.strong="Strong conflicts";
+  names.dual="Two votes above 99%";
   const keep=$("filter").value;
   $("filter").replaceChildren();
   for(const [k,v] of Object.entries(groups)){
@@ -265,7 +277,7 @@ for(const [k,v] of Object.entries(rules)){
   const caption=document.createElement("span");
   caption.dataset.rule=k;
   caption.textContent=k==="two_view"?
-    "Above 99.9%, keep the first digit. From 99% through 99.9%, it must lead at 56 × 56 with every rival below 95%. From 90% to under 99%, both votes must exceed 50%. From 75% to under 90%, both must reach 99%. Below 75% is Ambiguous.":
+    "Above 99.9%, accept directly. Below 75%, return Ambiguous. For 10×, check 56 × 56 from 99% up, or both views below 99%. Above 95% on strokes, two votes above 99% also count as Yes.":
     k==="agreement"?
     "One digit needs 99% on strokes and at both sizes. Two different digits at 95% or higher mean Ambiguous.":
     k==="cascade"?

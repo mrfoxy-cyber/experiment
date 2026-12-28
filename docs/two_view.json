@@ -3,67 +3,28 @@
   "direct_above": 0.999,
   "require_original": true,
   "high_from": 0.99,
-  "high_views": [
+  "high_ratio_views": [
     56
   ],
-  "high_require_unique_lead": true,
-  "high_rival_below": 0.95,
+  "lower_ratio_views": [
+    28,
+    56
+  ],
+  "dual_stroke_above": 0.95,
+  "dual_both_views_above": 0.99,
+  "extra_small_checks": 179,
+  "dual_confirmations": 196,
+  "ratio_confirmations": 318,
   "standard_from": 0.9,
   "strong_from": 0.75,
-  "strong_vote_at_least": 0.99,
   "rejected_rival_ids": [
-    8,
-    78,
-    121,
-    195,
-    404,
-    684,
-    691,
-    717,
-    720,
-    916,
-    1032,
-    1326,
-    1364,
-    1403,
-    1581,
-    1678,
     2053,
-    2073,
-    2107,
-    2129,
-    2448,
-    2758,
-    2780,
-    2896,
     3073,
-    3102,
-    3369,
-    3629,
-    3778,
-    4211,
-    4360,
-    4419,
-    4425,
-    4494,
-    4880,
-    4956,
-    4990,
-    5457,
-    5913,
-    5961,
-    5981,
-    6157,
-    6894,
-    7459,
-    7915,
-    8000,
-    8095,
-    9422,
-    9858
+    4306,
+    6011
   ],
-  "vote_above": 0.5,
-  "rival_below": 0.25,
+  "vote_ratio_at_least": 10,
+  "compare_against": "strongest_other_digit_per_view",
   "stages": {
     "direct": {
       "correct": 8838,
@@ -75,31 +36,31 @@
       "ambiguous": 0
     },
     "high": {
-      "correct": 642,
+      "correct": 430,
       "wrong": 1,
       "unknown": 0,
-      "answered": 643,
-      "coverage": 91.72610556348074,
-      "accuracy": 99.84447900466563,
-      "ambiguous": 58
+      "answered": 431,
+      "coverage": 61.483594864479315,
+      "accuracy": 99.76798143851508,
+      "ambiguous": 270
     },
     "standard": {
-      "correct": 76,
-      "wrong": 1,
+      "correct": 77,
+      "wrong": 0,
       "unknown": 0,
       "answered": 77,
       "coverage": 25.58139534883721,
-      "accuracy": 98.7012987012987,
+      "accuracy": 100.0,
       "ambiguous": 224
     },
     "strong": {
-      "correct": 9,
+      "correct": 6,
       "wrong": 0,
       "unknown": 0,
-      "answered": 9,
-      "coverage": 11.11111111111111,
+      "answered": 6,
+      "coverage": 7.407407407407407,
       "accuracy": 100.0,
-      "ambiguous": 72
+      "ambiguous": 75
     },
     "below_minimum": {
       "correct": 0,
@@ -111,36 +72,35 @@
       "ambiguous": 79
     },
     "overall": {
-      "correct": 9565,
-      "wrong": 2,
+      "correct": 9351,
+      "wrong": 1,
       "unknown": 0,
-      "answered": 9567,
-      "coverage": 95.67,
-      "accuracy": 99.97909480505906,
-      "ambiguous": 433
+      "answered": 9352,
+      "coverage": 93.52,
+      "accuracy": 99.98930710008554,
+      "ambiguous": 648
     },
     "switched_ids": [],
     "wrong_ids": [
-      1901,
       8408
     ]
   },
   "validation": {
-    "correct": 9554,
+    "correct": 9345,
     "wrong": 0,
     "unknown": 0,
-    "answered": 9554,
-    "coverage": 95.54,
+    "answered": 9345,
+    "coverage": 93.45,
     "accuracy": 100.0,
-    "ambiguous": 446
+    "ambiguous": 655
   },
   "counts": {
-    "yes": 9567,
-    "no": 86103,
+    "yes": 9352,
+    "no": 84168,
     "unknown": 0,
-    "ambiguous": 4330,
-    "false_yes": 2,
-    "false_no": 2
+    "ambiguous": 6480,
+    "false_yes": 1,
+    "false_no": 1
   },
-  "predictions": "0eb4f4f4f779d669bd343960ac384c4200d58b925944b9495936bba4bb9c46c3"
+  "predictions": "24c5822f2a936a5d1711d24aea9304803a15d8a01f7b1819a7e929250d666927"
 }

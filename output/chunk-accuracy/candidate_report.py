@@ -57,20 +57,27 @@ def build(out, archive, device="cpu"):
         torch.testing.assert_close(current,decisions["two_view"])
         current_val = cc.predict(model,data["x_train"][index]).cpu()
         queries = cc.checks(ev)
-        direct, high, standard, strong, _ = cc.score_bands(ev.strokes.max(1).values)
+        best, first = ev.strokes.max(1)
+        direct, high, standard, strong, _ = cc.score_bands(best)
         referred = high | standard | strong
-        winner = torch.where(high, cc.large_vote(ev.detectors[:,1]), cc.joint_vote(ev.detectors,strong))
+        winner = torch.where(high, cc.ratio_vote(ev.detectors[:,1]), cc.joint_vote(ev.detectors))
         rival = referred & (winner >= 0) & (current == cc.AMBIGUOUS)
-        conflict = torch.where(high, (ev.detectors[:,1] >= cc.AMBIGUITY_CUTOFF).sum(1) >= 2,
+        dual = referred & (winner != first) & (current >= 0)
+        retry = high & (winner != first) & (best > cc.DUAL_STROKE) & (
+            ev.detectors[:,1].gather(1, first[:,None])[:,0] > cc.DUAL_VOTE)
+        conflict = torch.where(high & ~retry, (ev.detectors[:,1] >= cc.AMBIGUITY_CUTOFF).sum(1) >= 2,
                                cc.competing_digits(ev.detectors).sum(1) >= 2)
         with (out/"two_view.npz").open("wb") as file:
             np.savez_compressed(file,truth=truth.numpy(),decision=current.numpy(),
                                 answers=queries.numpy(),validation=current_val.numpy(),forwarded=referred.numpy())
         summary = dict(default=cc.DEFAULT_RULE,direct_above=cc.DIRECT_CUTOFF,require_original=True,
-                       high_from=cc.HIGH_CUTOFF,high_views=[56],high_require_unique_lead=True,high_rival_below=cc.AMBIGUITY_CUTOFF,
-                       standard_from=cc.STANDARD_CUTOFF,strong_from=cc.MIN_CONFIRM,strong_vote_at_least=cc.STRONG_VOTE,
+                       high_from=cc.HIGH_CUTOFF,high_ratio_views=[56],lower_ratio_views=[28,56],
+                       dual_stroke_above=cc.DUAL_STROKE,dual_both_views_above=cc.DUAL_VOTE,
+                       extra_small_checks=int(retry.sum()),dual_confirmations=int(dual.sum()),
+                       ratio_confirmations=int((referred & (winner == first)).sum()),
+                       standard_from=cc.STANDARD_CUTOFF,strong_from=cc.MIN_CONFIRM,
                        rejected_rival_ids=torch.where(rival)[0].tolist(),
-                       vote_above=cc.VOTE_FLOOR,rival_below=cc.RIVAL_CEILING,
+                       vote_ratio_at_least=cc.VOTE_RATIO,compare_against="strongest_other_digit_per_view",
                        stages=score.two_view_stages(ev.strokes,current,truth),
                        validation=score.counts(current_val,torch.from_numpy(data["y_train"][index])),
                        counts=binary_metrics(queries,truth),predictions=b.digest(out/"two_view.npz"))
@@ -114,9 +121,9 @@ def build(out, archive, device="cpu"):
         atlas = data["x_test"].reshape(100,100,28,28).transpose(0,2,1,3).reshape(2800,2800)
         strokes = model["strokes"]
         payload = dict(truth=digits(truth), start=int(torch.where(recovered & (current>=0))[0][0]) if (recovered & (current>=0)).any() else 0,
-                       directCutoff=cc.DIRECT_CUTOFF, voteFloor=cc.VOTE_FLOOR, rivalCeiling=cc.RIVAL_CEILING,
-                       highCutoff=cc.HIGH_CUTOFF,standardCutoff=cc.STANDARD_CUTOFF,
-                       minConfirm=cc.MIN_CONFIRM,strongVote=cc.STRONG_VOTE,
+                       directCutoff=cc.DIRECT_CUTOFF, voteRatio=cc.VOTE_RATIO,
+                       highCutoff=cc.HIGH_CUTOFF,minConfirm=cc.MIN_CONFIRM,dualStroke=cc.DUAL_STROKE,
+                       dualVote=cc.DUAL_VOTE,dualConfirmed=digits(dual.long()),
                        bands="".join("D" if d else "H" if h else "M" if m else "S" if s else "L"
                                      for d,h,m,s in zip(direct.tolist(),high.tolist(),standard.tolist(),strong.tolist())),
                        rejectedRival=digits(rival.long()),strongConflict=digits((referred & conflict).long()),

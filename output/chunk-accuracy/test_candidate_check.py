@@ -23,10 +23,10 @@ class Rules(unittest.TestCase):
         readings[:,1] = torch.tensor([.99901,.999,.99,.90,.90,.90,.90,.90,.90],dtype=readings.dtype)
         readings[:,2] = 1-readings[:,1]
         votes = torch.zeros(9,2,10,dtype=readings.dtype)
-        votes[:,:,1] = .50001
-        votes[:,:,9] = .249999
-        votes[2,0,1] = .50
-        votes[3,1,9] = .25
+        votes[:,:,1] = .50
+        votes[:,:,9] = .05
+        votes[2,0,1] = 0
+        votes[3,1,9] = .050001
         votes[4,:,1] = .01
         votes[4,:,2] = .99
         votes[5,1,2] = .99
@@ -49,13 +49,13 @@ class Rules(unittest.TestCase):
         readings[:,1] = torch.tensor([.989999,.99,.999,.99,.99,.99,.99,.999001],dtype=readings.dtype)
         readings[:,2] = 1-readings[:,1]
         votes = torch.zeros(8,2,10,dtype=readings.dtype)
-        votes[:,:,1] = .42
-        votes[:,:,9] = .41
-        votes[2:4,:,1] = .999
-        votes[2,1,9] = .949999
-        votes[3,1,9] = .95
-        votes[4,1,9] = .42
-        votes[5,1,9] = .43
+        votes[:,:,1] = .40
+        votes[:,:,9] = .04
+        votes[0,0,9] = .05
+        votes[2,1,9] = .039999
+        votes[3,1,9] = .040001
+        votes[4,1,9] = .40
+        votes[5,1,9] = .41
         votes[6:,0,9] = .99
         def both(ids):
             self.assertEqual(ids.tolist(),[0])
@@ -67,16 +67,17 @@ class Rules(unittest.TestCase):
         self.assertEqual(result.tolist(),[-2,1,1,-2,-2,-2,1,1])
         self.assertEqual(cc.decisions(cc.Evidence(readings,votes))["two_view"].tolist(),result.tolist())
 
-    def test_strong_confirmation_and_skipped_bands(self):
+    def test_ratio_without_absolute_floors_and_skipped_bands(self):
         readings = torch.zeros(8,10,dtype=torch.float64)
         readings[:,1] = torch.tensor([.749999,.75,.75,.899999,.899999,.90,.999,.999001],dtype=readings.dtype)
         readings[:,2] = 1-readings[:,1]
         votes = torch.zeros(8,2,10,dtype=readings.dtype)
-        votes[:,:,1] = .99
-        votes[:,:,9] = .249999
-        votes[2,1,1] = .989999
-        votes[3,0,9] = .25
-        votes[4:6,:,1] = .98
+        votes[:,:,1] = .20
+        votes[:,:,9] = .02
+        votes[2,1,1] = .199999
+        votes[3,0,9] = .020001
+        votes[4] = 0
+        votes[5,:,9] = 0
         votes[6:,:,1] = 0
         calls = []
         def detector(ids):
@@ -85,6 +86,26 @@ class Rules(unittest.TestCase):
         labels = cc.cascade(readings,detector,"two_view")
         self.assertEqual(labels.tolist(),[-2,1,-2,-2,-2,1,-2,1])
         self.assertEqual(calls,[[6],[1,2,3,4,5]])
+
+    def test_dual_confirmation_strict_cutoffs_and_selective_retry(self):
+        readings = torch.zeros(9,10,dtype=torch.float64)
+        readings[:,1] = torch.tensor([.95,.950001,.98,.98,.99,.999,.999,.999,.999001],dtype=readings.dtype)
+        readings[:,2] = 1-readings[:,1]
+        votes = torch.zeros(9,2,10,dtype=readings.dtype)
+        votes[:,:,1] = .990001
+        votes[:,:,9] = .999
+        votes[2,0,1] = votes[3,1,1] = .99
+        votes[5,0,1] = votes[6,1,1] = .99
+        votes[7,1,9] = .01
+        calls = []
+        def detect(ids,view):
+            calls.append((view,ids.tolist()))
+            return votes[ids] if view is None else votes[ids,view]
+        result = cc.cascade(readings,lambda ids:detect(ids,None),"two_view",
+                            large_only=lambda ids:detect(ids,1),small_only=lambda ids:detect(ids,0))
+        self.assertEqual(calls,[(1,[4,5,6,7]),(0,[4,5]),(None,[0,1,2,3])])
+        self.assertEqual(result.tolist(),[-2,1,-2,-2,1,-2,-2,1,1])
+        self.assertEqual(cc.decisions(cc.Evidence(readings,votes))["two_view"].tolist(),result.tolist())
 
     def test_released_predictions_never_change_digit(self):
         root = ca.HERE/"verify"
@@ -97,9 +118,10 @@ class Rules(unittest.TestCase):
             np.testing.assert_array_equal(cc.checks(ev).numpy(),saved["answers"])
             best=ev.strokes.max(1).values.numpy()
             np.testing.assert_array_equal((best>=.75)&(best<=.999),saved["forwarded"])
-            self.assertEqual(prediction[[3073,6011,339,4497,115]].tolist(),[-2,-2,6,-2,-2])
+            self.assertEqual(prediction[[3073,6011,339,4497,115]].tolist(),[-2,-2,-2,-2,-2])
             self.assertEqual(prediction[214].item(),9)
-            self.assertEqual(prediction[[844,160,8,791,1822]].tolist(),[8,4,-2,-2,6])
+            self.assertEqual(prediction[[844,160,8,791,1822]].tolist(),[8,4,-2,5,-2])
+            self.assertEqual(prediction[[542,1292,1737,1901,8408]].tolist(),[8,-2,5,-2,5])
 
     def test_strong_votes_count_distinct_digits_across_both_views(self):
         ev = example()
@@ -188,6 +210,8 @@ class Rules(unittest.TestCase):
 
     def test_both_views_and_unique_support(self):
         ev = example()
+        ev.detectors[0,1] = .05
+        ev.detectors[0,1,4] = .75
         ev.detectors[0,0,9] = .5
         # A change in the small view cannot affect the high confidence band.
         self.assertEqual(cc.decisions(ev)["two_view"].item(),4)
@@ -243,10 +267,10 @@ class Rules(unittest.TestCase):
         self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0],"cascade").tolist(),[1,-2,0,-1,-1])
         self.assertEqual(cc.is_digit(model,pixels,7,"cascade").tolist()[:2],[0,-2])
         with patch.object(cc.native,"grid",wraps=cc.native.grid) as grid:
-            self.assertEqual(cc.predict(model,pixels).tolist(),[4,-2,5,4,-2])
+            self.assertEqual(cc.predict(model,pixels).tolist(),[4,-2,5,-2,-2])
         self.assertCountEqual([tuple(call.args[0].shape) for call in grid.call_args_list],
                               [(2,56,56),(1,28,28),(1,56,56)])
-        self.assertEqual(cc.is_digit(model,pixels,7).tolist(),[0,-2,0,0,-2])
+        self.assertEqual(cc.is_digit(model,pixels,7).tolist(),[0,-2,0,-2,-2])
 
 
 if __name__=="__main__":

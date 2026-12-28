@@ -19,9 +19,9 @@ DIRECT_CUTOFF = .999
 HIGH_CUTOFF = .99
 STANDARD_CUTOFF = .90
 MIN_CONFIRM = .75
-STRONG_VOTE = .99
-VOTE_FLOOR = .50
-RIVAL_CEILING = .25
+VOTE_RATIO = 10
+DUAL_STROKE = .95
+DUAL_VOTE = .99
 CUTOFF = .99
 AMBIGUITY_CUTOFF = .95
 AMBIGUOUS = -2
@@ -47,15 +47,16 @@ def load(device="cpu"):
 
 
 @torch.inference_mode()
-def detector_scores(model, images, *, large_only=False):
-    """Score the requested views, with the 56 x 56 enlargement always last."""
+def detector_scores(model, images, *, sizes=(28,56)):
+    """Run only the detector sizes requested by the current decision."""
     device = next(model["detectors"].parameters()).device
     original = native.frame(images)
-    enlarged = F.interpolate(original[:,None], scale_factor=2, mode="bilinear",
-                             align_corners=False)[:,0]
     readings = []
-    views = (enlarged,) if large_only else (original, enlarged)
-    for view in views:
+    for size in sizes:
+        if size not in (28,56):
+            raise ValueError("Detector views must be 28 or 56 pixels")
+        view = original if size == 28 else F.interpolate(
+            original[:,None], scale_factor=2, mode="bilinear", align_corners=False)[:,0]
         grid = native.grid(view).to(device)
         batches = []
         for x, g in zip(view.to(device).split(b.BATCH), grid.split(b.BATCH), strict=True):
@@ -98,24 +99,21 @@ def score_bands(best):
     return direct, high, standard, strong, best < MIN_CONFIRM
 
 
-def large_vote(enlarged):
-    """A unique 56 x 56 lead is sufficient unless a rival reaches 95%."""
-    scores, digits = enlarged.topk(2, dim=1)
-    clear = (scores[:,0] > scores[:,1]) & (scores[:,1] < AMBIGUITY_CUTOFF)
-    return digits[:,0].masked_fill(~clear, AMBIGUOUS)
+def ratio_vote(detectors):
+    """Return each view's winner if it outscores every rival by at least 10x."""
+    scores, digits = detectors.topk(2, dim=-1)
+    leader, rival = scores.unbind(-1)
+    clear = (leader > 0) & (leader >= VOTE_RATIO * rival)
+    return digits[...,0].masked_fill(~clear, AMBIGUOUS)
 
 
-def joint_vote(detectors, strong):
-    """Require the same single winner in both views at the applicable cutoff."""
-    scores, digits = detectors.topk(2, dim=2)
-    winner = digits[:,0,0]
-    same = winner == digits[:,1,0]
-    support = torch.where(strong[:,None], scores[:,:,0] >= STRONG_VOTE, scores[:,:,0] > VOTE_FLOOR)
-    clear = support & (scores[:,:,1] < RIVAL_CEILING)
-    return winner.masked_fill(~(same & clear.all(1)), AMBIGUOUS)
+def joint_vote(detectors):
+    """Both views must independently give the same digit a Yes."""
+    small, large = ratio_vote(detectors).unbind(1)
+    return large.masked_fill(small != large, AMBIGUOUS)
 
 
-def cascade(strokes, second, rule="cascade", *, large_only=None):
+def cascade(strokes, second, rule="cascade", *, large_only=None, small_only=None):
     """Route by score. Live inference can omit the small view for high scores."""
     if rule == "two_view":
         first, best = u.decide(strokes, 0)
@@ -123,11 +121,25 @@ def cascade(strokes, second, rule="cascade", *, large_only=None):
         labels = first.masked_fill(~direct, AMBIGUOUS)
         high_ids = torch.where(high)[0]
         if high_ids.numel():
-            votes = large_only(high_ids) if large_only is not None else second(high_ids)[:,1]
+            cached = second(high_ids) if large_only is None else None
+            votes = large_only(high_ids) if cached is None else cached[:,1]
             if votes.shape != (len(high_ids),10) or not torch.isfinite(votes).all():
                 raise ValueError("Invalid 56 x 56 detector scores")
-            winner = large_vote(votes)
-            labels[high_ids] = first[high_ids].masked_fill(winner != first[high_ids], AMBIGUOUS)
+            guess = first[high_ids]
+            accepted = ratio_vote(votes) == guess
+            # Only a strong 56 x 56 score can make the extra detector pass useful.
+            retry = ~accepted & (best[high_ids] > DUAL_STROKE) & (votes.gather(1,guess[:,None])[:,0] > DUAL_VOTE)
+            if retry.any():
+                if cached is not None:
+                    small = cached[retry,0]
+                elif small_only is not None:
+                    small = small_only(high_ids[retry])
+                else:
+                    small = second(high_ids[retry])[:,0]
+                if small.shape != (len(guess[retry]),10) or not torch.isfinite(small).all():
+                    raise ValueError("Invalid 28 x 28 detector scores")
+                accepted[retry] = small.gather(1,guess[retry,None])[:,0] > DUAL_VOTE
+            labels[high_ids] = guess.masked_fill(~accepted, AMBIGUOUS)
         ids = torch.where(standard | strong)[0]
     else:
         labels, best = u.decide(strokes, CUTOFF)
@@ -138,8 +150,11 @@ def cascade(strokes, second, rule="cascade", *, large_only=None):
             raise ValueError("Invalid detector scores")
         if rule == "two_view":
             # A detector can confirm the first digit, never replace it.
-            winner = joint_vote(ev.detectors, strong[ids])
-            labels[ids] = first[ids].masked_fill(winner != first[ids], AMBIGUOUS)
+            guess = first[ids]
+            support = ev.detectors.gather(2,guess[:,None,None].expand(-1,2,1)).squeeze(2)
+            dual = (best[ids] > DUAL_STROKE) & (support > DUAL_VOTE).all(1)
+            accepted = (joint_vote(ev.detectors) == guess) | dual
+            labels[ids] = guess.masked_fill(~accepted, AMBIGUOUS)
         else:
             winner = sole_vote(ev.candidates(), ev.votes(), CUTOFF)
             labels[ids] = mark_ambiguity(winner, ev.detectors)
@@ -184,9 +199,10 @@ def predict(model, images, rule=DEFAULT_RULE):
     if rule in ("two_view", "cascade"):
         strokes = u.scores(model["strokes"], images)
         batch = torch.as_tensor(images)
-        def second(ids, large_only=False):
-            return detector_scores(model, batch[ids.to(batch.device)], large_only=large_only)
-        return cascade(strokes, second, rule, large_only=lambda ids: second(ids, True)[:,0])
+        def second(ids, sizes=(28,56)):
+            return detector_scores(model, batch[ids.to(batch.device)], sizes=sizes)
+        return cascade(strokes, second, rule, large_only=lambda ids: second(ids,(56,))[:,0],
+                       small_only=lambda ids: second(ids,(28,))[:,0])
     return decisions(inspect(model, images))[rule]
 
 

@@ -29,8 +29,9 @@ const {chromium}=require("playwright");
     assert.equal(await number("#ambiguous"),current.stages.overall.ambiguous);
     assert.deepEqual(await page.evaluate(()=>[groups.direct.length,groups.high.length,groups.standard.length,
       groups.strictVotes.length,groups.low.length,groups.referred.length,groups.second.length]),
-      [8838,701,301,81,79,1083,729]);
-    assert.deepEqual(await page.evaluate(()=>[groups.strong.includes(160),groups.strong.includes(791)]),[false,true]);
+      [8838,701,301,81,79,1083,514]);
+    assert.deepEqual(await page.evaluate(()=>[groups.dual.length,groups.strong.includes(160),
+      groups.dual.includes(791),groups.dual.includes(8408)]),[196,true,true,false]);
     await page.selectOption("#filter","rivals");
     assert.equal(await page.textContent("#answer"),"Ambiguous");
     assert.match(await page.textContent("#reason"),/cannot replace/);
@@ -43,12 +44,12 @@ const {chromium}=require("playwright");
       const v=[Array(10).fill(0),Array(10).fill(0)];
       v[0][2]=v[1][2]=.99;
       const b=choose(r,v,"two_view");
-      v[0][2]=v[1][2]=.249999;
-      v[0][1]=v[1][1]=.500001;
+      v[0][2]=v[1][2]=.05;
+      v[0][1]=v[1][1]=.50;
       const c=choose(r,v,"two_view");
-      v[1][9]=.25;
+      v[1][9]=.050001;
       const d=choose(r,v,"two_view");
-      v[1][9]=0;v[1][1]=.5;
+      v[1][9]=0;v[1][1]=.499999;
       return [a,b,c,d,choose(r,v,"two_view")];
     }),[1,-2,1,-2,-2]);
     assert.deepEqual(await page.evaluate(()=>{
@@ -57,34 +58,48 @@ const {chromium}=require("playwright");
         votes[0][1]=.99;votes[1][1]=score;votes[0][9]=rival;
         return choose({guess:1,best,order:[1,2,3,4]},score===null?null:votes,"two_view");
       };
-      return [decide(.749999,null),decide(.75,.99,.249999),decide(.75,.989999),
-        decide(.899999,.99,.25),decide(.899999,.98),decide(.90,.98),decide(.999,0)];
-    }),[-2,1,-2,-2,-2,1,-2]);
+      return [decide(.749999,null),decide(.75,.20,.099),decide(.75,.20,.099001),
+        decide(.899999,.99,.25),decide(.899999,.01),decide(.90,.98),decide(.999,0)];
+    }),[-2,1,-2,-2,1,1,-2]);
     assert.deepEqual(await page.evaluate(()=>{
       const decide=(best,score,rival)=>{
         const votes=[Array(10).fill(0),Array(10).fill(0)];
         votes[0][9]=.999;votes[1][1]=score;votes[1][9]=rival;
         return choose({guess:1,best,order:[1,2,3,4]},votes,"two_view");
       };
-      return [decide(.989999,.42,.41),decide(.99,.42,.41),decide(.999,.999,.949999),
-        decide(.99,.999,.95),decide(.99,.42,.42),decide(.99,.42,.43),decide(.99,.42,.99)];
+      return [decide(.989999,.4,.04),decide(.99,.4,.04),decide(.999,.4,.03999),
+        decide(.99,.4,.040001),decide(.99,.42,.42),decide(.99,.42,.43),decide(.99,.42,.99)];
     }),[-2,1,1,-2,-2,-2,-2]);
+    assert.deepEqual(await page.evaluate(()=>{
+      const decide=(best,a,b)=>{
+        const votes=[a,b].map(score=>{
+          const v=Array(10).fill(0);v[1]=score;v[8]=.999;return v;
+        });
+        return choose({guess:1,best,order:[1,2,3,4]},votes,"two_view");
+      };
+      return [decide(.95,.999,.999),decide(.950001,.990001,.990001),decide(.98,.99,.999),
+        decide(.98,.999,.99),decide(.99,.990001,.990001),decide(.999,.99,.999)];
+    }),[-2,1,-2,-2,1,-2]);
     assert.deepEqual(await page.evaluate(()=>{
       switchMode(true);
       const original=detector,calls=[];
       detector=(net,img,n,grid)=>{calls.push(n);return original(net,img,n,grid)};
       try{
-        reading=readDrawing(imageAt(160));
+        reading=readDrawing(imageAt(844));
         const check=mode=>{
           rule=mode;display();
           return [$("answer").textContent,$("evidence").rows[0].cells[2].textContent==="—",calls.length];
         };
         const states=[check("two_view"),check("agreement"),check("two_view")];
-        return [states,calls.slice(0,10).every(n=>n===56),calls.slice(10).every(n=>n===28)];
+        reading=readDrawing(imageAt(160));
+        states.push(check("two_view"));
+        reading=readDrawing(imageAt(1292));
+        states.push(check("two_view"));
+        return [states,calls.every((n,i)=>n===(i%20<10?56:28))];
       }finally{
         detector=original;rule="two_view";switchMode(false);
       }
-    }),[[["4",true,10],["Ambiguous",false,20],["4",true,20]],true,true]);
+    }),[[["8",true,10],["Unknown",false,20],["8",true,20],["4",false,40],["Ambiguous",false,60]],true]);
     await page.selectOption("#filter","all");
     await page.click('#modes button[value="cascade"]');
     const stats=checks.stages;
