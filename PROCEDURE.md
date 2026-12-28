@@ -1,6 +1,6 @@
 # Training, verification and replay
 
-[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See four decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
+[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See six decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
 
 ## 1. Prepare the images
 
@@ -30,9 +30,24 @@ The detectors use 20 filters with four regional maxima each, eight spatial relat
 
 ## 4. Route a reading
 
-[Python decisions](output/chunk-accuracy/candidate_check.py) · [Browser decisions](output/chunk-accuracy/candidate.js) · [Recorded results](output/chunk-accuracy/verify/cascade.json)
+[Python decisions](output/chunk-accuracy/candidate_check.py) · [Browser decisions](output/chunk-accuracy/candidate.js) · [Recorded results](output/chunk-accuracy/verify/two_view.json)
 
-### Distinguish strong conflicts from weak evidence
+### 99.9% + votes, the default
+
+1. Keep the highest mean stroke score and its digit. Accept it immediately when the unrounded score is at least 0.999. The routed predictor skips the detectors for those rows.
+2. On every other nonblank image, check all ten detectors at both sizes. The original digit must score strictly above 0.50 in each view. All other digits must score at or below 0.05 in each view. A score of exactly 50% fails for the leader. A rival at exactly 5% is allowed.
+3. If any check fails, return Unknown (−1) for the reading and every proposed digit. A different digit cannot win. The same confirmation rule applies on either side of 99%. The table separates those cases for analysis.
+
+| First score | Images | Accepted | Wrong | Unknown |
+|---|---:|---:|---:|---:|
+| At least 99.9% | 8,838 | 8,838 | 0 | 0 |
+| 99% to below 99.9% | 701 | 116 | 0 | 585 |
+| Below 99% | 461 | 19 | 0 | 442 |
+| Overall | 10,000 | 8,973 | 0 | 1,027 |
+
+Validation produced 8,920 correct, zero wrong and 1,080 Unknown. The two test cases with a strong shared rival were 3073 and 6011. Allowing those replacements would have given one wrong answer and one additional correct answer. The final rule was refined after examining these results. This is a retrospective evaluation on previously seen data.
+
+### Earlier modes that distinguish strong conflicts from weak evidence
 
 Whenever the detectors run under Agreement or 99% → 99%, compare each of the ten digits' highest detector scores across the two views with 95%. Count each digit once. Two or more qualifying digits trigger **Ambiguous**, even if one of them also exceeds 99%. The two votes can come from different views. The stroke ranking does not limit this check. Earlier comparison modes retain their original definitions.
 
@@ -40,13 +55,13 @@ The Python outputs use `-2` for Ambiguous and `-1` for Unknown. Both codes carry
 
 ### Agreement for freehand input
 
-The drawing page starts with this more cautious rule. Evaluate all ten detectors on a 28 × 28 image and a bilinear enlargement to 56 × 56. After the ambiguity check, the first-stage winner must reach 99% on the mean stroke score and on both detector scores. If a different detector gives a positive vote (at least 50%) in either view, return Unknown. This also applies to competitors outside the first four. Comparing unrounded scores avoids rounding a borderline result up to a pass.
+Use `rule="agreement"` to compare the stricter earlier rule. Evaluate all ten detectors on a 28 × 28 image and a bilinear enlargement to 56 × 56. After the ambiguity check, the first-stage winner must reach 99% on the mean stroke score and on both detector scores. If a different detector gives a positive vote (at least 50%) in either view, return Unknown. This also applies to competitors outside the first four.
 
 The networks and weights are unchanged. On the [saved run](output/chunk-accuracy/verify/agreement.json) the rule answered 7,742 validation digits and 7,895 test digits with no observed errors. It flagged 173 validation and 127 test digits as Ambiguous. Another 2,085 validation and 1,978 test digits were Unknown. This is an exploratory comparison on previously seen data. It does not measure rejection of arbitrary non-digits.
 
 ### 99% → 99% for higher coverage
 
-This is the Python default. At a leading mean score of at least 99%, the first stage immediately returns its digit and skips the detectors. For referred cases, check for ambiguity across all ten detectors. If there is no conflict, exactly one of the four leading stroke candidates must reach 99% at each size and both sizes must select the same digit. Otherwise return Unknown.
+Use `rule="cascade"` for this comparison. At a leading mean score of at least 99%, the first stage immediately returns its digit and skips the detectors. For referred cases, check for ambiguity across all ten detectors. If there is no conflict, exactly one of the four leading stroke candidates must reach 99% at each size and both sizes must select the same digit. Otherwise return Unknown.
 
 | Stage | Received | Correct | Wrong | Sent onward | Ambiguous | Unknown |
 |---|---:|---:|---:|---:|---:|---:|

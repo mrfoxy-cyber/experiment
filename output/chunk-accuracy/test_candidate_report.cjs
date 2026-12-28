@@ -8,6 +8,7 @@ const {chromium}=require("playwright");
   const dir=path.resolve(process.argv[2]||"verify");
   const results=JSON.parse(fs.readFileSync(path.join(dir,"results.json"),"utf8"));
   const checks=JSON.parse(fs.readFileSync(path.join(dir,"cascade.json"),"utf8"));
+  const current=JSON.parse(fs.readFileSync(path.join(dir,"two_view.json"),"utf8"));
   const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL||undefined});
   try{
     const page=await browser.newPage({viewport:{width:1280,height:1000}});
@@ -22,7 +23,31 @@ const {chromium}=require("playwright");
     await ask((leading+1)%10);
     assert.equal(await page.textContent("#verdict"),"No");
     const number=async id=>Number((await page.textContent(id)).replaceAll(",",""));
-    assert.equal(await page.evaluate(()=>rule),"cascade");
+    assert.equal(await page.evaluate(()=>rule),"two_view");
+    assert.equal(await number("#right"),current.stages.overall.correct);
+    assert.equal(await number("#unknown"),current.stages.overall.unknown);
+    await page.selectOption("#filter","rivals");
+    assert.equal(await page.textContent("#answer"),"Unknown");
+    assert.match(await page.textContent("#reason"),/cannot replace/);
+    await page.selectOption("#filter","direct");
+    assert.match(await page.textContent("#reason"),/Stage 2 was skipped/);
+    assert.deepEqual(await page.evaluate(()=>{
+      const r={guess:1,best:.999,order:[1,2,3,4]};
+      const a=choose(r,null,"two_view");
+      r.best=.90;
+      const v=[Array(10).fill(0),Array(10).fill(0)];
+      v[0][2]=v[1][2]=.99;
+      const b=choose(r,v,"two_view");
+      v[0][2]=v[1][2]=.05;
+      v[0][1]=v[1][1]=.500001;
+      const c=choose(r,v,"two_view");
+      v[1][9]=.050001;
+      const d=choose(r,v,"two_view");
+      v[1][9]=0;v[1][1]=.5;
+      return [a,b,c,d,choose(r,v,"two_view")];
+    }),[1,-1,1,-1,-1]);
+    await page.selectOption("#filter","all");
+    await page.click('#modes button[value="cascade"]');
     const stats=checks.stages;
     for(const [id,key] of [["#right","correct"],["#wrong","wrong"],["#unknown","unknown"]]){
       assert.equal(await number(id),stats.overall[key]);
@@ -172,6 +197,7 @@ const {chromium}=require("playwright");
             if((pick===AMBIGUOUS?"?":pick<0?"-":String(pick))!==expected[i])errors.push([key,i]);
           }
           const selection=choose(r,v,data.mode);
+          if(selection>=0&&selection!==r.guess)errors.push(["changed stroke winner",i]);
           for(let d=0;d<10;d++){
             const response=checkDigit(r,v,selection,d);
             counts[response.toLowerCase()]++;
@@ -182,8 +208,8 @@ const {chromium}=require("playwright");
         return {counts,errors};
       });
       assert.deepEqual(result.errors,[]);
-      assert.deepEqual(result.counts,checks.counts);
-      console.log("All 60,000 readings and totals for 100,000 cascade questions matched.");
+      assert.deepEqual(result.counts,current.counts);
+      console.log("All 70,000 readings and totals for 100,000 questions matched. No changed winners.");
     }
   }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

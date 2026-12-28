@@ -14,7 +14,10 @@ import specialist_links as links
 SPECIALISTS = b.HERE/"run/specialists"
 MIN_STROKE = .95
 TOP = 4
-DEFAULT_RULE = "cascade"
+DEFAULT_RULE = "two_view"
+DIRECT_CUTOFF = .999
+VOTE_FLOOR = .50
+RIVAL_CEILING = .05
 CUTOFF = .99
 AMBIGUITY_CUTOFF = .95
 AMBIGUOUS = -2
@@ -81,17 +84,31 @@ def mark_ambiguity(labels, detectors):
     return labels.masked_fill(competing_digits(detectors).sum(1) >= 2, AMBIGUOUS)
 
 
-def cascade(strokes, second):
+def joint_vote(detectors):
+    """Return a single clear winner across the two views, or Unknown."""
+    scores, digits = detectors.topk(2, dim=2)
+    winner = digits[:,0,0]
+    same = winner == digits[:,1,0]
+    clear = (scores[:,:,0] > VOTE_FLOOR) & (scores[:,:,1] <= RIVAL_CEILING)
+    return winner.masked_fill(~(same & clear.all(1)), UNKNOWN)
+
+
+def cascade(strokes, second, rule="cascade"):
     """The callback receives only indices that need the second machine."""
-    labels, best = u.decide(strokes, CUTOFF)
+    labels, best = u.decide(strokes, DIRECT_CUTOFF if rule == "two_view" else CUTOFF)
     # Constant frames receive uniform scores and always remain Unknown.
     ids = torch.where((labels == UNKNOWN) & (best > .1))[0]
     if ids.numel():
         ev = Evidence(strokes[ids], second(ids))
         if ev.detectors.shape != (len(ids),2,10) or not torch.isfinite(ev.detectors).all():
             raise ValueError("Invalid detector scores")
-        winner = sole_vote(ev.candidates(), ev.votes(), CUTOFF)
-        labels[ids] = mark_ambiguity(winner, ev.detectors)
+        if rule == "two_view":
+            # A detector can confirm the first digit, never replace it.
+            first = ev.strokes.argmax(1)
+            labels[ids] = first.masked_fill(joint_vote(ev.detectors) != first, UNKNOWN)
+        else:
+            winner = sole_vote(ev.candidates(), ev.votes(), CUTOFF)
+            labels[ids] = mark_ambiguity(winner, ev.detectors)
     return labels
 
 
@@ -117,7 +134,8 @@ def decisions(evidence):
     first = digits[:,0]
     confirmed = first == endorsed
     use = (base == UNKNOWN) & (score > .1)
-    return dict(cascade=cascade(evidence.strokes, lambda ids: evidence.detectors[ids]),
+    return dict(two_view=cascade(evidence.strokes, lambda ids: evidence.detectors[ids], "two_view"),
+                cascade=cascade(evidence.strokes, lambda ids: evidence.detectors[ids]),
                 agreement=agreement(evidence),
                 original=base,
                 override=torch.where(use, endorsed, base),
@@ -129,12 +147,12 @@ def decisions(evidence):
 @torch.inference_mode()
 def predict(model, images, rule=DEFAULT_RULE):
     """Return a digit, -1 for Unknown or -2 for Ambiguous."""
-    if rule == "cascade":
+    if rule in ("two_view", "cascade"):
         strokes = u.scores(model["strokes"], images)
         def second(ids):
             batch = torch.as_tensor(images)
             return detector_scores(model, batch[ids.to(batch.device)])
-        return cascade(strokes, second)
+        return cascade(strokes, second, rule)
     return decisions(inspect(model, images))[rule]
 
 
@@ -143,7 +161,7 @@ def checks(evidence, rule=DEFAULT_RULE):
     decision = decisions(evidence)[rule]
     digits = torch.arange(10, device=decision.device)
     answers = (decision[:,None] == digits).long()
-    if rule in ("cascade", "agreement"):
+    if rule in ("two_view", "cascade", "agreement"):
         return torch.where(decision[:,None] < 0, decision[:,None], answers)
     # Even when the digit is unknown, both detectors can rule out a remote
     # alternative. Never reject a finalist just because it lost the vote.
@@ -171,7 +189,7 @@ def check(evidence, digit, rule=DEFAULT_RULE):
 
 def is_digit(model, images, digit, rule=DEFAULT_RULE):
     """Return 1 for Yes, 0 for No, -1 for Unknown or -2 for Ambiguous."""
-    if rule == "cascade":
+    if rule in ("two_view", "cascade"):
         labels = predict(model, images, rule)
         target = _target(digit, labels.device, labels.shape)
         return torch.where(labels < 0, labels, (labels == target).long())

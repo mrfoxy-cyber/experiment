@@ -4,20 +4,21 @@
 
 Three neural networks read stroke direction and curvature. Ten independent detectors check individual digits. The browser runs both stages locally. The drawing stays on the device.
 
-**Ambiguous** means that at least two distinct digits each scored 95% or higher on a detector at either size. Each digit counts once. [See a 3 and 5 conflict](https://mrfoxy-cyber.github.io/experiment/index.html?image=449#test). **Unknown** means there was insufficient support for an answer without that strong conflict.
+**99.9% + votes** is the default in the browser and Python. The stroke reader proposes a digit. At 99.9% or higher, that digit is accepted immediately. Otherwise both detector views must score the original digit above 50% and every other digit at most 5%. Any failure gives **Unknown**. The second stage can never substitute a different digit.
 
-**Agreement** opens by default on the drawing page. The same digit must reach 99% from the stroke readers and at both detector sizes. All rivals must stay below 50%. The **99% → 99%** option only sends uncertain stroke readings to the detectors, so it only checks for ambiguity on those referrals.
+See [image 3073](https://mrfoxy-cyber.github.io/experiment/index.html?image=3073#test) and [image 6011](https://mrfoxy-cyber.github.io/experiment/index.html?image=6011#test). In both, the detectors strongly support a rival. Keeping both Unknown avoids an error on one image and withholds a correct alternative on the other.
 
 | Rule on 10,000 MNIST test images | Correct | Wrong | Ambiguous | Unknown | Coverage | Accuracy among answers |
 |---|---:|---:|---:|---:|---:|---:|
+| [99.9% + votes](output/chunk-accuracy/verify/two_view.json) | 8,973 | 0 | 0 | 1,027 | 89.73% | 100% |
 | [Agreement](output/chunk-accuracy/verify/agreement.json) | 7,895 | 0 | 127 | 1,978 | 78.95% | 100% |
 | [99% → 99%](output/chunk-accuracy/verify/cascade.json) | 9,624 | 6 | 38 | 332 | 96.30% | 99.938% |
 
-Agreement withheld 1,735 more answers, including all six errors. The test set contains labeled digits and has appeared in earlier experiments. Zero observed mistakes among the accepted digits gives no guarantee for new handwriting or unrelated symbols.
+The earlier Agreement and 99% → 99% comparisons use Ambiguous for two or more distinct detectors reaching 95%. The default reader returns Unknown for those conflicts when the detectors run. It answered 8,838 images directly and confirmed a further 135. The same images were used while refining the rules. Zero observed mistakes among the accepted digits gives no guarantee for new handwriting or unrelated symbols.
 
 ## Run locally
 
-Open [docs/index.html](docs/index.html) in a browser after downloading this repository. The embedded weights and examples work offline. Select **Test digits** for labeled examples or **Draw a digit** for the pad. The [interactive procedure](docs/procedure.html) walks through a recovery, two ambiguous readings and an error.
+Open [docs/index.html](docs/index.html) in a browser after downloading this repository. The embedded weights and examples work offline. Select **Test digits** for labeled examples or **Draw a digit** for the pad. The [interactive procedure](docs/procedure.html) walks through six decisions.
 
 To replay the trained model from the repository root, use Python with PyTorch and NumPy. The recorded environment used Python 3.14.7, PyTorch 2.14.1 and NumPy 2.5.5.
 
@@ -25,6 +26,7 @@ To replay the trained model from the repository root, use Python with PyTorch an
 python -m pip install -r requirements.txt
 python replay.py
 python replay.py --rule agreement
+python replay.py --rule cascade
 ```
 
 The CPU replay checks 10,000 decisions and 100,000 digit questions. For a CUDA installation use `python replay.py --device cuda`.
@@ -34,7 +36,7 @@ The CPU replay checks 10,000 decisions and 100,000 digit questions. For a CUDA i
 - [Training and inference](output/chunk-accuracy) contains the Python and browser implementations, tests, validation records, results and report generators.
 - [Stroke checkpoints](output/chunk-accuracy/run) and [digit detectors](mnist/run/specialists) contain the trained weights.
 - [Procedure and reproducibility](PROCEDURE.md) explains the training stages, thresholds, earlier experiments and test commands.
-- [Agreement decisions](output/chunk-accuracy/verify/agreement.npz) and [99% → 99% decisions](output/chunk-accuracy/verify/cascade.npz) record the released predictions.
+- [Default decisions](output/chunk-accuracy/verify/two_view.npz), [Agreement](output/chunk-accuracy/verify/agreement.npz) and [99% → 99%](output/chunk-accuracy/verify/cascade.npz) record the released predictions.
 - [GitHub Pages](docs) contains only static files. Rebuild the viewers with `python build_site.py`.
 
 ## Dataset

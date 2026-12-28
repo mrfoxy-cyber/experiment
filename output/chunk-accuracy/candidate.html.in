@@ -62,22 +62,22 @@ __METRICS__
 <small id="note"></small>
 </article>
 </div></section>
-<footer><p>Agreement checks all ten detectors. In 99% → 99% mode, only lower stroke scores go to stage two. Both rules flag Ambiguous if two different detectors reach 95% in either view. Each digit counts once.</p>
+<footer><p>In 99.9% + votes, only the original stroke choice can be accepted. If both views prefer a rival, the result stays Unknown. Agreement and 99% → 99% keep the separate Ambiguous label for strong conflicts.</p>
 <p>The larger view uses the same handwriting. A 99% model score can still be wrong. The totals count images, and accuracy excludes Unknowns.</p>
-<a href="../README.md">Experiment notes</a> · <a href="agreement.json">Agreement results</a> · <a href="cascade.json">Stage results</a> · <a href="results.json">Earlier rules</a> · <a href="../unknown/Report.html">Original reader</a> · MNIST by Yann LeCun and Corinna Cortes, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
+<a href="../README.md">Experiment notes</a> · <a href="two_view.json">Vote results</a> · <a href="agreement.json">Agreement results</a> · <a href="cascade.json">Stage results</a> · <a href="results.json">Earlier rules</a> · <a href="../unknown/Report.html">Original reader</a> · MNIST by Yann LeCun and Corinna Cortes, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
 </main>
 <script>
 __READER__
 __DETECTOR__
 const saved=unpack(data.saved);
-const rules={agreement:"Agreement",cascade:"99% → 99%",original:"Original",strict:"Strict",confirmed:"Confirmation",override:"Override"};
+const rules={two_view:"99.9% + votes",agreement:"Agreement",cascade:"99% → 99%",original:"Original",strict:"Strict",confirmed:"Confirmation",override:"Override"};
 const descriptions={
   original:"Only the stroke readers decide, with a 99.9% cutoff.",
   strict:"Strong agreement at both sizes can resolve a reading as low as 99.5%.",
   confirmed:"A sole Yes for the leader at both sizes can resolve a reading as low as 95%.",
   override:"A sole Yes at both sizes can replace an uncertain first choice. This can introduce mistakes."
 };
-let id=data.start,rule=location.hash==="#draw"?"agreement":data.mode,groups={},chosen=[],drawing=false,reading=null,target=+data.first[id];
+let id=data.start,rule=data.mode,groups={},chosen=[],drawing=false,reading=null,target=+data.first[id];
 __ATLAS_READER__
 function stored(i){return [saved.subarray(i*20,i*20+10),saved.subarray(i*20+10,i*20+20)]}
 function readDrawing(pixels){
@@ -90,6 +90,19 @@ function format(x){
   if(x<.000001)return "&lt;0.0001%";
   return pct(x);
 }
+function voteReason(guess,best,det,decision){
+  const [a,b]=det.map(viewWinner),strong=competingDigits(det);
+  if(strong.length>=2)return "Unknown. "+new Intl.ListFormat("en").format(strong.map(String))+" each reached 95% or more.";
+  if(a.best<=data.voteFloor||b.best<=data.voteFloor)
+    return "Unknown. The highest Yes score in the "+(a.best<=data.voteFloor?"28 × 28":"56 × 56")+" view did not exceed 50%.";
+  if(a.digit!==b.digit)return "Unknown. The smaller view favors "+a.digit+" and the larger view favors "+b.digit+".";
+  if(!a.clear||!b.clear){
+    const rival=Math.max(a.rival,b.rival);
+    return "Unknown. Both views favor "+a.digit+", but a rival scored "+pct(rival)+". The limit is 5%.";
+  }
+  if(decision<0)return "Unknown. The first choice was "+guess+", but both views favor "+a.digit+". A rival cannot replace "+guess+".";
+  return "Both views confirm "+guess+". Each vote exceeds 50% and every rival stays at or below 5%.";
+}
 function display(){
   if(!drawing){
     reading=read(imageAt(id));
@@ -99,7 +112,8 @@ function display(){
     $("position").textContent=count(chosen.indexOf(id)+1)+" of "+count(chosen.length)+" in this group";
   }
   const {order,scores,flat,guess,best}=reading;
-  const cascade=rule==="cascade",direct=cascade&&best>=data.cutoff;
+  const cascade=rule==="cascade",twoView=rule==="two_view";
+  const direct=(cascade&&best>=data.cutoff)||(twoView&&best>=data.directCutoff);
   const skipped=direct||flat;
   if(drawing&&!skipped&&!reading.det)reading.det=detect(reading.pixels);
   const det=skipped?null:reading.det;
@@ -129,6 +143,7 @@ function display(){
     else why="The strokes and both sizes agree on "+guess+" at 99% or higher. No other digit got a Yes vote.";
   }
   else if(direct)why="Stage 1 accepted "+guess+" at "+pct(best)+". Stage 2 was skipped.";
+  else if(twoView)why=voteReason(guess,best,det,decision);
   else if(cascade){
     const yes=det.map(view=>top.filter(d=>view[d]>=data.cutoff));
     why="Stage 1 scored below 99%. ";
@@ -149,10 +164,18 @@ function display(){
   $("reason").textContent=why+(wrong?" This reading is wrong.":"");
   $("reason").className=ambiguous?"ambiguous":wrong?"bad":decision<0?"":"ok";
   const rows=extra?[...top,target]:top;
+  function cell(view,d){
+    const v=view[d];
+    if(twoView)return v>data.voteFloor?"yes":v>data.rivalCeiling?"warm":"";
+    if(ambiguous&&v>=data.ambiguityCutoff)return "ambiguous";
+    if(rule==="agreement"&&d!==guess&&v>=.5)return "warm";
+    return v>=(cascade||rule==="agreement"?data.cutoff:.5)?"yes":"";
+  }
   $("evidence").innerHTML=rows.map(d=>'<tr class="'+(d===target?"picked":"")+'"><td>'+d+'</td><td>'+(flat?"—":format(scores[d]))+'</td>'+
-    (skipped?"<td>—</td><td>—</td>":det.map(view=>'<td class="'+(ambiguous&&view[d]>=data.ambiguityCutoff?"ambiguous":rule==="agreement"&&d!==guess&&view[d]>=.5?"warm":view[d]>=(cascade||rule==="agreement"?data.cutoff:.5)?"yes":"")+'">'+format(view[d])+'</td>').join(""))+'</tr>').join("");
+    (skipped?"<td>—</td><td>—</td>":det.map(view=>'<td class="'+cell(view,d)+'">'+format(view[d])+'</td>').join(""))+'</tr>').join("");
   $("note").textContent=flat?"The drawing is centered before classification.":direct?"Stage 2 was skipped because the first machine answered.":extra?"The last row shows your chosen digit outside the top four.":"The two Yes scores are independent and need not sum to 100%.";
   if(ambiguous)$("note").textContent="Highest Yes scores for each digit · "+strong.map(d=>d+" ("+pct(Math.max(det[0][d],det[1][d]))+")").join(", ");
+  else if(twoView&&!skipped)$("note").textContent="Both views must confirm "+guess+". All nine other digits count as rivals.";
   else if(rule==="agreement"&&!flat)$("note").textContent="All ten detectors were checked. A rival reaching 50% prevents an answer.";
 }
 function selectGroup(){
@@ -163,14 +186,18 @@ function selectGroup(){
 function refresh(){
   document.querySelectorAll("#modes button").forEach(el=>el.setAttribute("aria-pressed",el.value===rule));
   groups={all:[],added:[],unknown:[],ambiguous:[],accepted:[],wrong:[],forced:[],conflict:[]};
-  if(rule==="cascade")Object.assign(groups,{direct:[],referred:[],second:[]});
+  const sent=rule==="two_view"?data.referred:rule==="cascade"?data.forwarded:null;
+  if(sent)Object.assign(groups,{direct:[],referred:[],second:[]});
+  if(rule==="two_view")Object.assign(groups,{rivals:[],strong:[]});
   for(let i=0;i<data.truth.length;i++){
     const ans=data.choices[rule][i],label=data.truth[i];
     groups.all.push(i);
-    if(rule==="cascade"){
-      if(data.forwarded[i]==="1"){
+    if(sent){
+      if(sent[i]==="1"){
         groups.referred.push(i);
         if(ans!=="-"&&ans!=="?")groups.second.push(i);
+        if(rule==="two_view"&&data.rejectedRival[i]==="1")groups.rivals.push(i);
+        if(rule==="two_view"&&data.choices.agreement[i]==="?")groups.strong.push(i);
       }else groups.direct.push(i);
     }
     if(ans==="-")groups.unknown.push(i);
@@ -194,6 +221,8 @@ function refresh(){
   document.querySelectorAll(".bar i").forEach((el,i)=>el.style.width=100*[a-w,w,u,m][i]/n+"%");
   const names={all:"All test digits",added:"Added vs. Original",unknown:"Unknown",accepted:"Answered",wrong:"Wrong answers",forced:"Wrong if forced",conflict:"Confirmation errors",direct:"Stage 1 answered",referred:"Sent to stage 2",second:"Stage 2 answered"};
   names.ambiguous="Ambiguous";
+  names.rivals="Rejected rivals";
+  names.strong="Strong conflicts";
   const keep=$("filter").value;
   $("filter").replaceChildren();
   for(const [k,v] of Object.entries(groups)){
@@ -213,7 +242,9 @@ for(const [k,v] of Object.entries(rules)){
   const held=unknownCount(k);
   const caption=document.createElement("span");
   caption.dataset.rule=k;
-  caption.textContent=k==="agreement"?
+  caption.textContent=k==="two_view"?
+    "Accept at 99.9%. Otherwise both views must confirm the first digit above 50%, with every rival at or below 5%.":
+    k==="agreement"?
     "One digit needs 99% on strokes and at both sizes. Two different digits at 95% or higher mean Ambiguous.":
     k==="cascade"?
     "Stage 1 answered "+count(data.truth.length-referred)+" and forwarded "+count(referred)+". Stage 2 answered "+count(referred-held)+". Two strong votes for different digits mean Ambiguous.":

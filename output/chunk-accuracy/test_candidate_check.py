@@ -17,6 +17,45 @@ def example():
 
 
 class Rules(unittest.TestCase):
+    def test_only_confirm_the_original_prediction(self):
+        readings = torch.zeros(9,10,dtype=torch.float64)
+        readings[:,1] = torch.tensor([.999,.99899,.99,.90,.90,.90,.90,.90,.90],dtype=readings.dtype)
+        readings[:,2] = 1-readings[:,1]
+        votes = torch.zeros(9,2,10,dtype=readings.dtype)
+        votes[:,:,1] = .50001
+        votes[:,:,9] = .05
+        votes[2,0,1] = .50
+        votes[3,1,9] = .05001
+        votes[4,:,1] = .01
+        votes[4,:,2] = .99
+        votes[5,1,2] = .99
+        votes[6,0,1] = .01
+        votes[6,0,2] = .99
+        votes[7,:,1:3] = .999
+        calls = []
+        def detector(ids):
+            calls.append(ids.tolist())
+            return votes[ids]
+        expected = [1,1,-1,-1,-1,-1,-1,-1,1]
+        self.assertEqual(cc.cascade(readings,detector,"two_view").tolist(),expected)
+        self.assertEqual(calls,[list(range(1,9))])
+        ev = cc.Evidence(readings,votes)
+        self.assertEqual(cc.decisions(ev)[cc.DEFAULT_RULE].tolist(),expected)
+        self.assertTrue(cc.checks(ev)[4].eq(cc.UNKNOWN).all())
+
+    def test_released_predictions_never_change_digit(self):
+        root = ca.HERE/"verify"
+        with np.load(root/"predictions.npz") as p, np.load(root/"two_view.npz") as saved:
+            ev=cc.Evidence(torch.from_numpy(p["strokes"]),torch.from_numpy(p["detectors"]))
+            prediction=cc.decisions(ev)[cc.DEFAULT_RULE]
+            accepted=prediction>=0
+            torch.testing.assert_close(prediction[accepted], ev.strokes.argmax(1)[accepted])
+            np.testing.assert_array_equal(prediction.numpy(),saved["decision"])
+            np.testing.assert_array_equal(cc.checks(ev).numpy(),saved["answers"])
+            np.testing.assert_array_equal(ev.strokes.max(1).values.numpy()<.999,saved["forwarded"])
+            self.assertEqual(prediction[[3073,6011]].tolist(),[-1,-1])
+            self.assertEqual(prediction[214].item(),9)
+
     def test_strong_votes_count_distinct_digits_across_both_views(self):
         ev = example()
         ev.detectors[:,:,4] = .999
@@ -30,7 +69,7 @@ class Rules(unittest.TestCase):
         ev.strokes[0,4],ev.strokes[0,7] = .98,.018
         ev.detectors[0,1,4] = .3
         self.assertEqual(cc.decisions(ev)["cascade"].item(),cc.AMBIGUOUS)
-        self.assertTrue(cc.checks(ev).eq(cc.AMBIGUOUS).all())
+        self.assertTrue(cc.checks(ev,"cascade").eq(cc.AMBIGUOUS).all())
 
     def test_agreement_vetoes_even_a_confident_leader(self):
         ev = example()
@@ -68,8 +107,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(cc.cascade(scores[:1],detector).tolist(),[4])
         self.assertEqual(calls,[[1,2,3]])
         combined = cc.Evidence(scores,votes)
-        self.assertEqual(cc.check(combined,7).tolist(),[0,1,-1,-2])
-        self.assertTrue(cc.checks(combined)[2].eq(-1).all())
+        self.assertEqual(cc.check(combined,7,"cascade").tolist(),[0,1,-1,-2])
+        self.assertTrue(cc.checks(combined,"cascade")[2].eq(-1).all())
 
     def test_disagree_or_outside_four(self):
         ev = example()
@@ -122,9 +161,9 @@ class Rules(unittest.TestCase):
             ev=cc.Evidence(torch.from_numpy(p["strokes"]), torch.from_numpy(p["detectors"]))
             y=torch.from_numpy(p["truth"])
             self.assertEqual(score.summarize(ev,y),b.read(root/"results.json")["rows"])
-            answers = cc.checks(ev)
+            answers = cc.checks(ev,"cascade")
             for d in range(10):
-                torch.testing.assert_close(cc.check(ev,d),answers[:,d])
+                torch.testing.assert_close(cc.check(ev,d,"cascade"),answers[:,d])
             truth = torch.arange(10)[None,:]==y[:,None]
             report = b.read(root/"cascade.json")
             self.assertEqual(score.stages(ev,y),report["stages"])
@@ -149,9 +188,11 @@ class Rules(unittest.TestCase):
         pixels = np.concatenate((x,np.zeros_like(x[:1])))
         self.assertEqual(cc.predict(model,pixels,"strict").tolist(),[4,-1,-1,-1,-1])
         self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0],"strict").tolist(),[1,0,-1,-1,-1])
-        self.assertEqual(cc.predict(model,pixels).tolist(),[4,-2,5,-1,-1])
-        self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0]).tolist(),[1,-2,0,-1,-1])
-        self.assertEqual(cc.is_digit(model,pixels,7).tolist()[:2],[0,-2])
+        self.assertEqual(cc.predict(model,pixels,"cascade").tolist(),[4,-2,5,-1,-1])
+        self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0],"cascade").tolist(),[1,-2,0,-1,-1])
+        self.assertEqual(cc.is_digit(model,pixels,7,"cascade").tolist()[:2],[0,-2])
+        self.assertEqual(cc.predict(model,pixels).tolist(),[-1]*5)
+        self.assertEqual(cc.is_digit(model,pixels,7).tolist(),[-1]*5)
 
 
 if __name__=="__main__":

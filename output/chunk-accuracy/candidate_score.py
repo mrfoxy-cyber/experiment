@@ -15,7 +15,7 @@ def summarize(evidence, y):
     leader = evidence.candidates()[:,0]
     rows = {}
     for name, result in results.items():
-        if name in ("cascade", "agreement"):
+        if name in ("two_view", "cascade", "agreement"):
             continue
         extra = held & (result != UNKNOWN)
         rows[name] = dict(**u.counts(result,y), added=int(extra.sum()),
@@ -31,6 +31,18 @@ def counts(decisions, y):
     totals["ambiguous"] = int((decisions == cc.AMBIGUOUS).sum())
     totals["unknown"] -= totals["ambiguous"]
     return totals
+
+
+def two_view_stages(strokes, final, y):
+    best, first = strokes.max(1)
+    high = best >= cc.DIRECT_CUTOFF
+    middle = (best >= cc.CUTOFF) & ~high
+    low = best < cc.CUTOFF
+    switched = (final >= 0) & (final != first)
+    return dict(direct=counts(final[high],y[high]), from_99=counts(final[middle],y[middle]),
+                below_99=counts(final[low],y[low]), overall=counts(final,y),
+                switched_ids=torch.where(switched)[0].tolist(),
+                wrong_ids=torch.where((final >= 0) & (final != y))[0].tolist())
 
 
 def stages(evidence, y):

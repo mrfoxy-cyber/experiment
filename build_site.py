@@ -37,9 +37,7 @@ nav{gap:20px;font-size:14px;font-weight:600}nav a{text-underline-offset:4px}
     target=Number(data.truth[id]);
     display();
   }else if(location.hash!=="#test"){
-    rule="agreement";
     switchMode(true);
-    refresh();
   }""", 1)
     (SITE / filename).write_text(head + "<script>" + script, encoding="utf-8", newline="\n")
     copyfile(LAB / folder / "results.json", SITE / f"{folder}-results.json")
@@ -51,8 +49,9 @@ if __name__ == "__main__":
     viewer("unknown", "reader.html")
     copyfile(LAB / "verify/cascade.json", SITE / "cascade.json")
     copyfile(LAB / "verify/agreement.json", SITE / "agreement.json")
+    copyfile(LAB / "verify/two_view.json", SITE / "two_view.json")
     with np.load(ROOT / "data/mnist.npz", allow_pickle=False) as archive:
         images = archive["x_test"]
-        for i in (214, 449, 6576, 8408):
+        for i in (0, 214, 449, 8408, 3073, 6011):
             (SITE / f"digit-{i}.png").write_bytes(gray_png(images[i]))
     (SITE / ".nojekyll").touch()

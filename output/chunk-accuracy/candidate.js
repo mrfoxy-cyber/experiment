@@ -81,9 +81,20 @@ const AMBIGUOUS=-2;
 function competingDigits(votes){
   return Array.from({length:10},(_,i)=>i).filter(d=>votes.some(view=>view[d]>=data.ambiguityCutoff));
 }
+function viewWinner(view){
+  const best=Math.max(...view),digit=view.indexOf(best);
+  const rival=Math.max(...view.filter((score,d)=>d!==digit));
+  return {digit,best,rival,clear:best>data.voteFloor&&rival<=data.rivalCeiling};
+}
 function choose(reading,votes,rule){
   if(reading.flat)return -1;
   const {guess,best,order}=reading,top=order.slice(0,4);
+  if(rule==="two_view"){
+    if(best>=data.directCutoff)return guess;
+    const [small,large]=votes.map(viewWinner);
+    if(!small.clear||!large.clear||small.digit!==large.digit)return -1;
+    return small.digit===guess?guess:-1;
+  }
   if(rule==="cascade"&&best>=data.cutoff)return guess;
   if((rule==="agreement"||rule==="cascade")&&competingDigits(votes).length>=2)return AMBIGUOUS;
   if(rule==="agreement"){
@@ -104,7 +115,7 @@ function choose(reading,votes,rule){
 function checkDigit(reading,votes,decision,d,mode=data.mode){
   if(decision===AMBIGUOUS)return "Ambiguous";
   if(decision>=0)return d===decision?"Yes":"No";
-  if(mode==="cascade"||mode==="agreement")return "Unknown";
+  if(mode==="two_view"||mode==="cascade"||mode==="agreement")return "Unknown";
   if(!reading.order.slice(0,4).includes(d)&&reading.scores[d]<.001&&votes.every(v=>v[d]<=.25))return "No";
   return "Unknown";
 }

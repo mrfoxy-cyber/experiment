@@ -14,7 +14,7 @@ import candidate_check as cc
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
-    parser.add_argument("--rule", choices=["cascade", "agreement"], default="cascade")
+    parser.add_argument("--rule", choices=["two_view", "cascade", "agreement"], default=cc.DEFAULT_RULE)
     args = parser.parse_args()
     cc.b.configure(args.device)
     archive = ROOT / "data/mnist.npz"

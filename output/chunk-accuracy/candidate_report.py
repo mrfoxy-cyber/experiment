@@ -50,9 +50,25 @@ def build(out, archive, device="cpu"):
         # on images accepted by stage one. The historical archive has both
         # sets of scores for every image, for comparisons with the older rules.
         index = b.split()[1]
-        validation = cc.predict(model, data["x_train"][index]).cpu()
-        live = cc.predict(model,data["x_test"]).cpu()
+        validation = cc.predict(model, data["x_train"][index],"cascade").cpu()
+        live = cc.predict(model,data["x_test"],"cascade").cpu()
         torch.testing.assert_close(live,decisions["cascade"])
+        current = cc.predict(model,data["x_test"]).cpu()
+        torch.testing.assert_close(current,decisions["two_view"])
+        current_val = cc.predict(model,data["x_train"][index]).cpu()
+        queries = cc.checks(ev)
+        referred = ev.strokes.max(1).values < cc.DIRECT_CUTOFF
+        rival = referred & (cc.joint_vote(ev.detectors) >= 0) & (current == cc.UNKNOWN)
+        with (out/"two_view.npz").open("wb") as file:
+            np.savez_compressed(file,truth=truth.numpy(),decision=current.numpy(),
+                                answers=queries.numpy(),validation=current_val.numpy(),forwarded=referred.numpy())
+        summary = dict(default=cc.DEFAULT_RULE,direct_cutoff=cc.DIRECT_CUTOFF,require_original=True,
+                       rejected_rival_ids=torch.where(rival)[0].tolist(),
+                       vote_above=cc.VOTE_FLOOR,rival_at_most=cc.RIVAL_CEILING,
+                       stages=score.two_view_stages(ev.strokes,current,truth),
+                       validation=score.counts(current_val,torch.from_numpy(data["y_train"][index])),
+                       counts=binary_metrics(queries,truth),predictions=b.digest(out/"two_view.npz"))
+        (out/"two_view.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
         # A separate, more conservative rule for freehand input. Always check
         # both detector views, even when the first score would pass on its own.
         guarded = cc.predict(model,data["x_test"],"agreement").cpu()
@@ -68,11 +84,11 @@ def build(out, archive, device="cpu"):
                      counts=binary_metrics(guard_answers,truth),
                      predictions=b.digest(out/"agreement.npz"))
         (out/"agreement.json").write_text(json.dumps(guard,indent=2)+"\n",encoding="utf-8")
-        answers = cc.checks(ev)
-        accepted = decisions[cc.DEFAULT_RULE] >= 0
+        answers = cc.checks(ev,"cascade")
+        accepted = decisions["cascade"] >= 0
         forwarded = ev.strokes.max(1).values < cc.CUTOFF
         recovered = accepted & forwarded
-        checks = dict(default=cc.DEFAULT_RULE, stages=score.stages(ev,truth),
+        checks = dict(default="cascade", stages=score.stages(ev,truth),
                       validation=score.counts(validation,torch.from_numpy(data["y_train"][index])),
                       code=b.digest(Path(cc.__file__)), questions=answers.numel(),
                       counts=binary_metrics(answers,truth),
@@ -91,7 +107,9 @@ def build(out, archive, device="cpu"):
                     counts=binary_metrics(strict,truth),unresolved=binary_metrics(strict[mask],truth[mask])))
         atlas = data["x_test"].reshape(100,100,28,28).transpose(0,2,1,3).reshape(2800,2800)
         strokes = model["strokes"]
-        payload = dict(truth=digits(truth), start=int(torch.where(recovered)[0][0]) if recovered.any() else 0,
+        payload = dict(truth=digits(truth), start=int(torch.where(recovered & (current>=0))[0][0]) if (recovered & (current>=0)).any() else 0,
+                       directCutoff=cc.DIRECT_CUTOFF, voteFloor=cc.VOTE_FLOOR, rivalCeiling=cc.RIVAL_CEILING,
+                       referred=digits(referred.long()),rejectedRival=digits(rival.long()),
                        cutoff=cc.CUTOFF, ambiguityCutoff=cc.AMBIGUITY_CUTOFF, forwarded=digits(forwarded.long()),
                        mode=cc.DEFAULT_RULE, first=digits(ev.candidates()[:,0]),
                        choices={k:"".join("?" if i==cc.AMBIGUOUS else "-" if i==cc.UNKNOWN else str(i) for i in v.tolist())

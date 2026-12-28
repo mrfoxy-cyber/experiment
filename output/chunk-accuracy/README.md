@@ -4,17 +4,23 @@
 
 ## Check a proposed digit
 
-[Open the verifier](verify/Report.html) · [Draw a digit](verify/Draw.html) · [Stage results](verify/cascade.json) · [Decisions](verify/cascade.npz) · [Python verifier](candidate_check.py)
+[Open the verifier](verify/Report.html) · [Draw a digit](verify/Draw.html) · [Stage results](verify/two_view.json) · [Decisions](verify/two_view.npz) · [Python verifier](candidate_check.py)
+
+### 99.9% + votes
+
+The default accepts the original digit immediately at 99.9% or higher. At every lower score, that same digit needs over 50% at both sizes and every rival must stay at or below 5% at each size. A different winner gives Unknown, even if both detectors agree on the rival.
+
+On the reused 10,000-image test set, the first stage answered 8,838 directly. The second stage confirmed 135 and returned 1,027 Unknown. All 8,973 accepted readings matched the test labels. No prediction switched to a rival. The validation split had 8,920 correct, zero wrong and 1,080 Unknown. These are exploratory results after inspecting the test data.
 
 ### Agreement for ambiguous drawings
 
-The drawing shortcut opens **Agreement**. Two or more distinct digits with a detector score of 95% or higher in either view trigger Ambiguous. Count each digit once. Otherwise the mean stroke score and both sizes of the same detector must reach 99%, with all rivals below 50%. Insufficient evidence gives Unknown. Use `cc.predict(model, images, "agreement")` in Python. The default `cc.predict(model, images)` uses the 99% → 99% route.
+Select **Agreement** for this comparison. Two or more distinct digits with a detector score of 95% or higher in either view trigger Ambiguous. Count each digit once. Otherwise the mean stroke score and both sizes of the same detector must reach 99%, with all rivals below 50%. Insufficient evidence gives Unknown. Use `cc.predict(model, images, "agreement")` in Python.
 
 On the reused 10,000-image test set, 7,895 digits were accepted with zero observed errors. Another 127 were Ambiguous and 1,978 returned Unknown. This was an exploratory change to the decision rule. See [counts](verify/agreement.json), [decisions](verify/agreement.npz) and the [procedure](../../PROCEDURE.md).
 
 ### 99% at both stages
 
-The default Python rule accepts a digit as soon as the leading mean stroke score reaches 99%. Only lower scores go to the second machine. There, apply the 95% ambiguity check across all ten detectors. If there is no conflict, the same digit must be the sole candidate reaching a 99% Yes score in each of the 28 × 28 and 56 × 56 views. Any of the four leaders can win. Missing votes and blank inputs return Unknown.
+The earlier `rule="cascade"` accepts a digit as soon as the leading mean stroke score reaches 99%. Only lower scores go to the second machine. There, apply the 95% ambiguity check across all ten detectors. If there is no conflict, the same digit must be the sole candidate reaching a 99% Yes score in each of the 28 × 28 and 56 × 56 views. Any of the four leaders can win. Missing votes and blank inputs return Unknown.
 
 | Stage | Received | Correct | Wrong | Forwarded | Ambiguous | Unknown |
 |---|---:|---:|---:|---:|---:|---:|
@@ -65,13 +71,13 @@ Run from `output/chunk-accuracy` with a batch of 28 × 28 unsigned byte images, 
 import candidate_check as cc
 
 model = cc.load()
-digits = cc.predict(model, images)      # 0–9, -1 Unknown, -2 Ambiguous
-reply = cc.is_digit(model, images, 7)  # 1 Yes, 0 No, -1 Unknown, -2 Ambiguous
+digits = cc.predict(model, images)      # 0–9, -1 Unknown
+reply = cc.is_digit(model, images, 7)  # 1 Yes, 0 No, -1 Unknown
 
 # Diagnostic comparison runs all detectors for all images.
 evidence = cc.inspect(model, images)
 all_questions = cc.checks(evidence)   # one column per digit from 0 to 9
-reading = cc.decisions(evidence)["cascade"]
+reading = cc.decisions(evidence)["two_view"]
 strict = cc.decisions(evidence)["strict"]
 ```
 
