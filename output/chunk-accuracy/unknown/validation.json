@@ -1,0 +1,60 @@
+{
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "selection": "3d452345c5e2259616696f4fc297d97a2710316195a563bf65c8d30266678887",
+  "code": "d997be43bf484638d45076a3cfbb96a322c84186a7f0b1cc7479c1691d049dee",
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "maximum_wrong_score": 0.9884291451170247,
+  "default": 0.999,
+  "unknown": -1,
+  "rows": [
+    {
+      "cutoff": 0.0,
+      "correct": 9947,
+      "wrong": 53,
+      "unknown": 0,
+      "answered": 10000,
+      "coverage": 100.0,
+      "accuracy": 99.47
+    },
+    {
+      "cutoff": 0.99,
+      "correct": 9528,
+      "wrong": 0,
+      "unknown": 472,
+      "answered": 9528,
+      "coverage": 95.28,
+      "accuracy": 100.0
+    },
+    {
+      "cutoff": 0.999,
+      "correct": 8784,
+      "wrong": 0,
+      "unknown": 1216,
+      "answered": 8784,
+      "coverage": 87.84,
+      "accuracy": 100.0
+    },
+    {
+      "cutoff": 0.9999,
+      "correct": 7329,
+      "wrong": 0,
+      "unknown": 2671,
+      "answered": 7329,
+      "coverage": 73.29,
+      "accuracy": 100.0
+    },
+    {
+      "cutoff": 0.99999,
+      "correct": 5012,
+      "wrong": 0,
+      "unknown": 4988,
+      "answered": 5012,
+      "coverage": 50.12,
+      "accuracy": 100.0
+    }
+  ]
+}

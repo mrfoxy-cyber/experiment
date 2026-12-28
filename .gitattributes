@@ -1,0 +1,7 @@
+# Several experiment records include exact source and JSON byte hashes.
+* -text
+*.pt binary
+*.npz binary
+*.png binary
+*.html linguist-generated=true
+*.json linguist-generated=true

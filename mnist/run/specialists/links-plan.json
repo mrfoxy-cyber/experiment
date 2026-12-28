@@ -1,0 +1,21 @@
+{
+  "code": "b9ca76121d1a97bfaf0e6d9937998ca9f25f2bb906e64ef00036cf26ab12c950",
+  "selection": "046f90e882d0c6cdeda145c0c8d395719713b3441d60e6777fb2e68882c05deb",
+  "epochs": 12,
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "batch": 500,
+  "rate": 0.01,
+  "modes": [
+    "indirect",
+    "direct"
+  ],
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split_seed": 2026,
+  "selection_rule": "total validation hits, both sizes, lower mean cross entropy",
+  "start": "49 ink inputs, one bounded scalar, one link to every private hidden response",
+  "finish": "ten adjusted binary logits divided by five, optional direct start link, ten additive outputs"
+}

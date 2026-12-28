@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four ways to predict a chunk · Digit Lab</title>
+<style>
+:root{--ink:#172a38;--text:#536575;--rule:#d8e1e3;--green:#00695b;--mint:#e2f5ee;--warm:#a0481e;--dark:#102334}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f3f6f6;font:15px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,94%);margin:32px auto}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(28px,4vw,39px);line-height:1.16;letter-spacing:-1.3px;font-weight:650}
+h2{font-size:20px;letter-spacing:-.4px;font-weight:650}h3{font-size:16px;font-weight:650}
+p,small,figcaption{color:var(--text)}p{max-width:83ch}a{color:var(--green)}
+button,select,input{font:inherit;color:inherit;font-weight:600;background:white;border-radius:8px;padding:7px 12px;border:1px solid #c8d3d7;cursor:pointer;min-width:0}
+button:hover,select:hover{background:#edf5f2}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #168a80;outline-offset:3px}
+section{margin-top:20px;border:1px solid var(--rule);border-radius:16px;background:white;overflow:hidden}
+header,.spread,.controls,.brand,.legend,.settings,.step,.metrics{display:flex;align-items:center;gap:12px}
+header,.spread{justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:8px}.brand{font-weight:700;letter-spacing:1.7px;font-size:12px;color:var(--green);margin-bottom:10px}
+.brand svg{height:21px;width:21px}.brand span{color:var(--text);font-weight:500;letter-spacing:1px;border-left:1px solid #bbc9ce;padding-left:12px}
+.settings{padding:17px 24px;flex-wrap:wrap;gap:15px 28px}.settings label{font-size:14px;color:var(--text)}.settings select{margin-left:7px;color:var(--ink)}
+.metrics{margin-left:auto;gap:28px}.metrics div{display:grid}.metrics b{font-size:23px;line-height:1.2;color:var(--green)}.metrics small{font-size:12px}
+.controls{gap:6px;flex-wrap:wrap;font-size:14px;justify-content:center}.controls button{padding:6px 11px}.controls label{color:var(--text)}#imageId{width:74px;text-align:center;padding:6px 4px;cursor:text}
+.active,.active:hover{background:var(--green);color:white;border-color:var(--green)}
+.lab{display:grid;grid-template-columns:31% 1fr}
+aside,.workspace,.detail{padding:24px;min-width:0}
+aside{background:#fafcfc;border-right:1px solid var(--rule)}
+#digit{width:100%;display:block;aspect-ratio:1;border-radius:9px;margin:16px 0 12px;touch-action:none;cursor:crosshair}
+.legend{gap:14px;font-size:13px;font-weight:600;margin-bottom:12px}.legend span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:#179984}
+.legend span+span:before{background:#ec9a48}
+.hint,aside p{font-size:14px;margin-top:8px}
+#examples select{width:100%;margin-top:10px;font-size:14px}
+#freehand button{width:100%;margin-top:6px}
+#result{color:var(--green);font-weight:650;background:var(--mint);padding:4px 10px;border-radius:7px;font-size:14px}
+#result.wrong{color:#8f3910;background:#fff0df}
+.step{font-weight:600;margin:16px 0 4px;font-size:14px}
+.step input{flex:1;accent-color:var(--green);padding:0}
+.scroll{overflow:auto}table{border-collapse:separate;border-spacing:3px;font-size:14px;width:100%;white-space:nowrap;margin-top:14px}
+td,th{padding:5px;text-align:center;border-radius:3px;font-weight:500}th{font-weight:650;color:#445868}
+table button{width:100%;border:0;border-radius:4px;padding:8px 6px;font-weight:500}
+table button:hover{outline:2px solid #075b53}table button[aria-pressed=true]{outline:2px solid #122531}
+th:first-child{text-align:left;position:sticky;left:0;background:white;z-index:1}
+#compare tr.selected td,#compare tr.selected th{background:var(--mint);color:var(--green);font-weight:650}
+#compare td,#compare th{padding:7px 12px;text-align:right}#compare th:first-child{text-align:left}
+#compare td{background:#f3f6f7}
+footer{padding:20px 4px;color:var(--text);font-size:13px}
+@media(max-width:970px){aside,.workspace,.detail,.settings{padding:16px}.settings{gap:12px}.settings label{display:grid;gap:4px}.settings select{margin-left:0}.metrics{gap:14px}.controls button{padding:6px}.controls{gap:4px}.legend{gap:8px}}
+@media(max-width:800px){.lab{display:block}aside{border:0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(135px,41%) 1fr;align-items:center;gap:0 15px}aside>.spread{grid-column:1/-1;margin-bottom:12px}#digit{margin:0}.legend{gap:8px}.controls label{display:none}.settings{justify-content:space-between}.metrics{margin-left:0;gap:24px}main{margin:18px auto}.workspace h2{font-size:18px}}
+@media(max-width:560px){.settings{display:grid;grid-template-columns:1fr 1fr}.settings label{font-size:12px;min-width:0}.settings select{padding:7px 4px;width:100%}.metrics{grid-column:1/-1;justify-content:space-between}.metrics b{font-size:21px}.workspace,aside,.detail,.settings{padding:13px}.step{gap:4px}.step input{max-width:44%}.hint,aside p{font-size:13px}.legend{font-size:12px;flex-wrap:wrap}.legend span:before{width:8px;height:8px}.controls button{padding:5px 7px}.controls #imageId{width:57px}.brand{font-size:11px}aside{gap:0 8px}.workspace .spread{gap:5px}}
+#ranking{border-spacing:4px}#ranking td,#ranking th{padding:5px 7px}
+#ranking .winner th,#ranking .winner td:last-child{background:var(--mint);color:var(--green);font-weight:700}
+#ranking thead th{font-size:13px}#ranking thead .top{background:var(--green);color:white}
+#ranking td:last-child{font-weight:650}#ranking .best{color:#005244;font-weight:700;box-shadow:inset 0 0 0 1px #13987e}
+#ranking tbody th{width:72px}#ranking tr:hover td{outline:1px solid #679292}
+#ranking tbody th button{font-weight:650;text-align:center;padding:0 6px;background:none;color:inherit}
+#ranking .focus th button{box-shadow:0 0 0 1px var(--green)}
+#forecast{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;max-width:900px;margin:17px auto;text-align:center}
+#forecast figure{min-width:0}#forecast canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px}#forecast figcaption{font-size:14px;font-weight:650;margin-top:8px}
+#forecast figure:first-child figcaption{color:var(--warm)}
+#changes{font-weight:600;color:var(--green)}#source{min-height:44px}
+#summary{padding-top:8px;margin-top:9px;border-top:1px solid var(--rule)}
+@media(max-width:700px){#forecast{gap:7px}#forecast figcaption{font-size:12px}#ranking td,#ranking th{padding:4px}#ranking{font-size:13px}#ranking thead th{white-space:normal}}
+@media(max-width:400px){#ranking{font-size:11px;border-spacing:2px}#ranking thead th{font-size:11px}#ranking td,#ranking th{padding:4px 2px}#forecast{gap:4px}#forecast figcaption{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><svg viewBox="0 0 21 21" fill="currentColor" aria-hidden="true"><rect width="9" height="9" rx="2"/><rect x="12" width="9" height="9" rx="2"/><rect y="12" width="9" height="9" rx="2"/><rect x="12" y="12" width="9" height="9" rx="2" fill="#ec9a48"/></svg>DIGIT LAB <span>MNIST</span></div>
+<header><h1>Four ways to predict a chunk</h1></header>
+<p>Each digit has four networks. See which direction favors each digit, then combine the predictions for all 16 chunks.</p>
+<section class="settings">
+<label>Directions<select id="layout"><option value="corners">Corner pairs</option><option value="axes">Straight lines</option></select></label>
+<label>Combine<select id="rule"><option value="geometric">Geometric mean</option><option value="arithmetic">Arithmetic mean</option></select></label>
+<div class="metrics"><div><small>Test accuracy</small><b id="accuracy"></b></div><div><small>Top two</small><b id="top2"></b></div><div><small>vs. original</small><b id="change"></b></div></div>
+</section>
+<section class="lab" id="explorer">
+<aside>
+<div class="spread"><h2>Handwriting</h2><div class="controls"><button id="test" class="active">Test set</button><button id="draw">Draw</button></div></div>
+<canvas id="digit" width="560" height="560" aria-label="Handwriting on a four by four grid"></canvas>
+<div>
+
+<div id="examples">
+<div class="controls"><label for="imageId">Image</label><button id="prev" aria-label="Previous image">←</button><input id="imageId" aria-label="Test image number" type="number" min="0" max="9999" value="6"><button id="next" aria-label="Next image">→</button></div>
+<select id="filter" aria-label="Filter by final prediction"><option value="all">All test digits</option><option value="fixed">Fixed mistakes</option><option value="lost">New mistakes</option><option value="wrong">All mistakes</option></select>
+<p id="source"></p></div>
+<div id="freehand" hidden><button id="clear">Clear drawing</button><p>Draw one digit near the center. Leave a small margin. The models learned from centered MNIST images.</p></div>
+</div></aside>
+<div class="workspace">
+<div class="spread"><h2 id="winner">Prediction</h2><span id="result" aria-live="polite"></span></div>
+<div class="scroll"><table id="ranking" aria-label="Log scores for each digit"></table></div>
+<p class="hint" id="summary"></p>
+<p class="hint">Higher log scores win. An outline marks each direction’s best digit. Select a digit in the first column to inspect its predictions.</p>
+</div></section>
+<section class="detail">
+<div class="spread"><h2 id="forecastTitle"></h2><span id="original"></span></div>
+<div id="forecast"></div>
+<p class="hint">The first image shows the fitted handwriting. The other four show each direction’s average prediction for every chunk. For recognition we compare all five possible surfaces with the observed chunk, using their learned probabilities.</p>
+<p class="hint" id="inputs"></p>
+</section>
+<section class="detail">
+<h2>How much did recognition change?</h2>
+<p class="hint" id="changes"></p>
+<div class="scroll"><table id="compare"><thead><tr><th>Networks per digit</th><th>Correct</th><th>Accuracy</th><th>Top two</th></tr></thead><tbody></tbody></table></div>
+<p class="hint">The four-copy control uses different training seeds for the original above-and-left layout. All comparisons use the same 10,000 test images. The combined score ranks digits and does not give a calibrated probability of being correct.</p>
+</section>
+<section class="detail">
+<h2>Where did the predictions change?</h2>
+<div class="scroll"><table id="byDigit"></table></div>
+</section>
+<footer>MNIST by Yann LeCun and Corinna Cortes · Images under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · <a href="../../CHUNK_DIRECTIONS.md">Training and results</a> · <a href="../chunk-digits/Report.html">Original recognizer</a></footer>
+</main>
+<script>
+"use strict";
+const data=__DATA__, $=id=>document.getElementById(id);
+const atlas=new Image(), tile=document.createElement("canvas");
+tile.width=tile.height=28;
+const ctx=tile.getContext("2d",{willReadFrequently:true});
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const mv=(m,x)=>m.map(r=>dot(r,x));
+const logSum=z=>{const m=Math.max(...z);return m+Math.log(z.reduce((s,v)=>s+Math.exp(v-m),0))};
+const pct=n=>(n/100).toFixed(2)+"%";
+const labels={above_left:"Top + left",above_right:"Top + right",below_left:"Bottom + left",below_right:"Bottom + right",left:"Left",right:"Right",above:"Top",below:"Bottom"};
+let drawing=false,pen=null,chosen=[],id=6,raw,grid,res,focus;
+const group=()=>$("layout").value, pool=()=>$("rule").value;
+const key=()=>group()+"_"+pool(), names=()=>data.groups[group()];
+const sum=a=>a.reduce((s,v)=>s+v,0);
+const winner=a=>a.indexOf(Math.max(...a));
+const fmt=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(2)+" pts";
+function fitGrid(pixels){
+  return Array.from({length:16},(_,i)=>{
+    const x=(i%4)*7,y=Math.floor(i/4)*7,patch=[];
+    for(let j=0;j<7;j++)for(let k=0;k<7;k++)patch.push(pixels[(y+j)*28+x+k]/255);
+    return mv(data.fit,patch);
+  });
+}
+function error(a,b){
+  const delta=a.map((v,i)=>v-b[i]);
+  return Math.max(0,dot(delta,mv(data.gram,delta)));
+}
+function inference(grid,name){
+  const blank=[0,0,0,0,0,0],constant=6*Math.log(Math.sqrt(2*Math.PI)*data.sigma);
+  const x=data.indices[name].map(([a,b])=>[...(grid[a]||blank),...(grid[b]||blank),1]);
+  return data.weights[name].map(model=>x.map((v,i)=>{
+    const f=model.map(w=>mv(w,v)),z=f.map(t=>t[6]),norm=logSum(z);
+    const logDensity=f.map((a,j)=>z[j]-norm-error(a.slice(0,6),grid[i])/(2*data.sigma**2)-constant);
+    const p=z.map(t=>Math.exp(t-norm));
+    const mean=blank.map((_,j)=>f.reduce((s,a,k)=>s+a[j]*p[k],0));
+    return {log:logSum(logDensity),mean};
+  }));
+}
+function combine(all,method){
+  return all[0].map((row,i)=>sum(row.map((_,k)=>{
+    const values=all.map(direction=>direction[i][k].log);
+    return method==="geometric"?sum(values)/values.length:logSum(values)-Math.log(values.length);
+  })));
+}
+function render(canvas,patches,actual){
+  canvas.width=canvas.height=144;
+  const g=canvas.getContext("2d"),im=g.createImageData(144,144);
+  patches.forEach(([a,b,c,d,e,f],idx)=>{
+    const ox=idx%4*36,oy=Math.floor(idx/4)*36;
+    for(let y=0;y<36;y++)for(let x=0;x<36;x++){
+      const u=(x+.5)/36,v=(y+.5)/36;
+      const ink=Math.min(1,Math.max(0,a+b*u+c*v+d*u*u+e*u*v+f*v*v));
+      const q=4*((oy+y)*144+ox+x);
+      im.data[q]=16+(actual?239:201)*ink;im.data[q+1]=35+(actual?177:215)*ink;
+      im.data[q+2]=52+(actual?94:192)*ink;im.data[q+3]=255;
+    }
+  });
+  g.putImageData(im,0,0);
+}
+function inspect(digit){
+  focus=digit;
+  $("forecastTitle").textContent="What the networks for "+digit+" expected";
+  const figures=$("forecast").children;
+  render(figures[0].firstChild,grid,true);
+  names().forEach((name,j)=>{
+    figures[j+1].lastChild.textContent=labels[name];
+    render(figures[j+1].firstChild,res[name][digit].map(s=>s.mean),false);
+  });
+  document.querySelectorAll("#ranking tbody tr").forEach(row=>row.classList.toggle("focus",+row.dataset.digit===digit));
+}
+function ranking(){
+  const blank=drawing&&!raw.some(v=>v);
+  const all=names().map(n=>res[n]),combineScore=combine(all,pool());
+  const totals=all.map(dir=>dir.map(d=>sum(d.map(s=>s.log))));
+  const picks=totals.map(winner);
+  const order=combineScore.map((_,i)=>i).sort((a,b)=>combineScore[b]-combineScore[a]);
+  const top=order[0],truth=+data.truth[id];
+  const old=winner(res.above_left.map(x=>sum(x.map(s=>s.log))));
+  $("winner").textContent=blank?"Draw a digit":"Combined prediction  ·  "+top;
+  $("result").textContent=drawing?(blank?"Ready":"Runner-up  ·  "+order[1]):"Actual  ·  "+truth+(truth===top?"   ✓":"   ✕");
+  $("result").classList.toggle("wrong",!drawing&&truth!==top);
+  $("original").textContent=blank?"":"Original prediction  ·  "+old;
+  let html="<thead><tr><th>Digit</th>"+names().map(d=>"<th>"+labels[d]+"</th>").join("")+"<th>Combined</th></tr></thead><tbody>";
+  for(const digit of order){
+    const row=totals.map((v,j)=>{
+      const min=Math.min(...v),r=(v[digit]-min)/(Math.max(...v)-min||1);
+      return blank?"<td>—</td>":`<td class="${picks[j]===digit?"best":""}" style="background:rgba(0,149,121,${.025+.26*r*r})">${v[digit].toFixed(1)}</td>`;
+    });
+    html+=`<tr class="${!blank&&top===digit?"winner":""}" data-digit="${digit}"><th><button data-show="${digit}" aria-label="Inspect digit ${digit}">${digit}</button></th>${row.join("")}<td>${blank?"—":combineScore[digit].toFixed(2)}</td></tr>`;
+  }
+  $("ranking").innerHTML=html+"</tbody>";
+  $("summary").textContent=pool()==="geometric"?"The four log scores are averaged. A direction that finds the chunk unlikely pulls the score down.":"The four densities are averaged for each chunk before taking logs. A single high density can offset weaker ones.";
+  if(blank){
+    $("forecastTitle").textContent="Draw to see four forecasts";
+    for(const canvas of $("forecast").querySelectorAll("canvas"))render(canvas,grid,true);
+  }else inspect(top);
+}
+function paint(){
+  const g=$("digit").getContext("2d"),n=140;
+  g.fillStyle="#102334";g.fillRect(0,0,560,560);
+  for(let j=0;j<784;j++)if(raw[j]){
+    g.fillStyle="rgba(251,253,255,"+raw[j]/255+")";g.fillRect(20*(j%28),20*Math.floor(j/28),20,20);
+  }
+  for(let i=1;i<4;i++){g.fillStyle="#ffffff38";g.fillRect(i*n-1,0,2,560);g.fillRect(0,i*n-1,560,2)}
+}
+function refresh(){
+  if(!drawing){
+    ctx.drawImage(atlas,(id%100)*28,Math.floor(id/100)*28,28,28,0,0,28,28);
+    $("imageId").value=id;
+    $("source").textContent=`${chosen.length.toLocaleString("en-US")} matching test images. Use the arrows to compare individual predictions.`;
+  }
+  const pixels=ctx.getImageData(0,0,28,28).data;
+  raw=Uint8Array.from({length:784},(_,i)=>pixels[4*i]);
+  paint(); grid=fitGrid(raw); res={};
+  for(const name of new Set([...names(),"above_left"]))res[name]=inference(grid,name);
+  ranking();
+}
+function filter(){
+  const guesses=data.guesses[key()],old=data.guesses.above_left,f=$("filter").value;
+  chosen=[];
+  for(let j=0;j<data.truth.length;j++){
+    const correct=guesses[j]===data.truth[j],before=old[j]===data.truth[j];
+    if(f==="all"||(f==="wrong"&&!correct)||(f==="fixed"&&correct&&!before)||(f==="lost"&&!correct&&before))chosen.push(j);
+  }
+  if(!chosen.includes(id))id=chosen[0];
+  refresh();
+}
+function configure(){
+  const stats=data.metrics,current=stats[key()],change=data.comparisons[key()].baseline;
+  $("accuracy").textContent=pct(current.correct);$("top2").textContent=pct(current.top2);
+  $("change").textContent=fmt(change.change_pp);
+  $("change").style.color=change.change_pp<0?"var(--warm)":"var(--green)";
+  $("changes").textContent=`${change.fixed} original mistakes corrected  ·  ${change.lost} new mistakes  ·  Net ${change.fixed-change.lost} digits`;
+  $("inputs").textContent=group()==="corners"?"Each direction uses the two touching neighbors on that side of a corner. An off-grid neighbor is a blank function.":"Each direction uses the two closest chunks along its row or column. Off-grid chunks are blank functions.";
+  let html="";
+  const add=(name,s,selected=false)=>{
+    html+=`<tr class="${selected?"selected":""}"><th>${name}</th><td>${s.correct.toLocaleString("en-US")}</td><td>${pct(s.correct)}</td><td>${pct(s.top2)}</td></tr>`;
+  };
+  add("Original · top + left",stats.above_left);
+  for(const n of names())if(n!=="above_left")add("One · "+labels[n],stats[n]);
+  add("Four copies · top + left",data.control[pool()]);
+  for(const k of ["axes","corners"])add(k==="axes"?"Four straight lines":"Four corner pairs",stats[k+"_"+pool()],k===group());
+  $("compare").querySelector("tbody").innerHTML=html;
+  html="<thead><tr><th>Digit</th><th>Images</th><th>Original</th><th>Combined</th><th>Net correct</th></tr></thead><tbody>";
+  current.confusion.forEach((v,i)=>{
+    const n=sum(v),a=stats.above_left.confusion[i][i],d=v[i]-a;
+    html+=`<tr><th>${i}</th><td>${n}</td><td>${(100*a/n).toFixed(2)}%</td><td>${(100*v[i]/n).toFixed(2)}%</td><td style="color:${d<0?"var(--warm)":"var(--green)"}">${d>0?"+":""}${d}</td></tr>`;
+  });
+  $("byDigit").innerHTML=html+"</tbody>";
+  filter();
+}
+function navigate(delta){
+  id=chosen[(chosen.indexOf(id)+delta+chosen.length)%chosen.length];refresh();
+}
+function resetPad(){
+  ctx.fillStyle="black";ctx.fillRect(0,0,28,28);
+  ctx.strokeStyle="white";ctx.lineWidth=2.6;ctx.lineCap="round";
+}
+function mode(draw){
+  drawing=draw;pen=null;
+  $("examples").hidden=draw;$("freehand").hidden=!draw;
+  $("test").classList.toggle("active",!draw);$("draw").classList.toggle("active",draw);
+  if(draw)resetPad();
+  refresh();
+}
+function point(e){
+  const r=$("digit").getBoundingClientRect();
+  return [(e.clientX-r.left)*28/r.width,(e.clientY-r.top)*28/r.height];
+}
+function stroke(pt){
+  ctx.beginPath();ctx.moveTo(...pen);ctx.lineTo(...pt);ctx.stroke();pen=pt;refresh();
+}
+atlas.onload=()=>{
+  $("layout").value=data.selected.group;$("rule").value=data.selected.pool;
+  $("forecast").innerHTML=["Actual",...names().map(n=>labels[n])].map(t=>"<figure><canvas></canvas><figcaption>"+t+"</figcaption></figure>").join("");
+  $("ranking").onclick=e=>{if(e.target.dataset.show)inspect(+e.target.dataset.show)};
+  $("filter").onchange=filter;
+  $("layout").onchange=$("rule").onchange=configure;
+  $("prev").onclick=()=>navigate(-1);$("next").onclick=()=>navigate(1);
+  $("imageId").onchange=()=>{
+    id=Math.max(0,Math.min(9999,Math.trunc(+$("imageId").value)));
+    if(!chosen.includes(id))$("filter").value="all";
+    filter();
+  };
+  $("test").onclick=()=>mode(false);$("draw").onclick=()=>{if(!drawing)mode(true)};
+  $("clear").onclick=()=>{resetPad();refresh()};
+  $("digit").onpointerdown=e=>{
+    const pt=point(e);
+    if(!drawing)return;
+    $("digit").setPointerCapture(e.pointerId);pen=pt;stroke([pt[0]+.001,pt[1]]);
+  };
+  $("digit").onpointermove=e=>{if(pen)stroke(point(e))};
+  $("digit").onpointerup=$("digit").onpointercancel=$("digit").onlostpointercapture=()=>{pen=null};
+  configure();
+};
+atlas.src="data:image/png;base64,__ATLAS__";
+</script>
+</body>
+</html>

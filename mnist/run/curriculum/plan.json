@@ -1,0 +1,58 @@
+{
+  "code": "effda4aa4aaf5e3ead1224123ce3cc9e4ef65a676239966784e3f986faa1e260",
+  "drawings": "bca1476c22e118f09d636df1779013af1ed083331bc6896113b694dc98a1d8bc",
+  "baseline": "f4213ed6cde78675fb1c3c3c49bc162caab2177399105492fe314c7bf5978669",
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split_seed": 2026,
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "lessons": {
+    "strokes": [
+      "Horizontal",
+      "Vertical",
+      "Rising",
+      "Falling",
+      "Arch",
+      "Bowl",
+      "Open right",
+      "Open left",
+      "Two strokes",
+      "Three strokes"
+    ],
+    "shapes": [
+      "Corner",
+      "Point",
+      "T junction",
+      "Fork",
+      "Crossing",
+      "Zigzag",
+      "Closed loop",
+      "Two loops",
+      "Upper loop",
+      "Lower loop"
+    ]
+  },
+  "drawing_seeds": {
+    "strokes": 4101,
+    "shapes": 4102
+  },
+  "lesson_pairs": 50000,
+  "check_pairs": 2500,
+  "digit_epochs": {
+    "matched": 18,
+    "extended": 20
+  },
+  "pretraining_epochs": 2,
+  "shared_prefix": 12,
+  "batch_pairs": 500,
+  "params": 2730,
+  "sizes": [
+    28,
+    56
+  ],
+  "primary": "matched",
+  "selection": "total correct readings, both correct, then lowest mean validation loss"
+}

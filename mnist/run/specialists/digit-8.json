@@ -1,0 +1,92 @@
+{
+  "file": "digit-8.pt",
+  "sha256": "0e80f0e15810d0b64e59b217de46f651c1f851a5c81ea82548e1d12bdf771079",
+  "digit": 8,
+  "seed": 18408,
+  "params": 1830,
+  "parent": "afee62127042ffbac8841e029343c87390fedce3065805a57b6da1b2c2d39a52",
+  "history": [
+    {
+      "epoch": 5,
+      "validation": {
+        "balanced_loss": 0.14270776510238647,
+        "positives": 961,
+        "negatives": 9039,
+        "true_positive_both": 906,
+        "true_negative_both": 8477,
+        "false_positives": 784,
+        "false_negatives": 81
+      },
+      "samples": 50000,
+      "distinct": 29890
+    },
+    {
+      "epoch": 10,
+      "validation": {
+        "balanced_loss": 0.07599270343780518,
+        "positives": 961,
+        "negatives": 9039,
+        "true_positive_both": 939,
+        "true_negative_both": 8623,
+        "false_positives": 569,
+        "false_negatives": 35
+      },
+      "samples": 100000,
+      "distinct": 50000
+    },
+    {
+      "epoch": 14,
+      "validation": {
+        "balanced_loss": 0.05499815195798874,
+        "positives": 961,
+        "negatives": 9039,
+        "true_positive_both": 934,
+        "true_negative_both": 8849,
+        "false_positives": 263,
+        "false_negatives": 40
+      },
+      "samples": 140000,
+      "distinct": 50000
+    },
+    {
+      "epoch": 18,
+      "validation": {
+        "balanced_loss": 0.05395132303237915,
+        "positives": 961,
+        "negatives": 9039,
+        "true_positive_both": 930,
+        "true_negative_both": 8899,
+        "false_positives": 195,
+        "false_negatives": 46
+      },
+      "samples": 180000,
+      "distinct": 50000
+    },
+    {
+      "epoch": 20,
+      "validation": {
+        "balanced_loss": 0.05223233997821808,
+        "positives": 961,
+        "negatives": 9039,
+        "true_positive_both": 936,
+        "true_negative_both": 8867,
+        "false_positives": 238,
+        "false_negatives": 39
+      },
+      "samples": 200000,
+      "distinct": 50000
+    }
+  ],
+  "epoch": 20,
+  "validation": {
+    "balanced_loss": 0.05223233997821808,
+    "positives": 961,
+    "negatives": 9039,
+    "true_positive_both": 936,
+    "true_negative_both": 8867,
+    "false_positives": 238,
+    "false_negatives": 39
+  },
+  "samples": 200000,
+  "distinct": 50000
+}

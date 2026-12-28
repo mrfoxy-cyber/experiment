@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A digit or Unknown? · Digit Lab</title>
+<style>
+:root{--ink:#172e36;--muted:#526972;--line:#d6e0df;--good:#00695a;--teal:#138272;--pale:#e2f4ee;--warm:#924908;--amber:#f1af54;--red:#af3540}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1020px,93%);margin:26px auto}h1,h2,p,figure{margin:0}p,small,footer,label{color:var(--muted)}
+h1{font-size:clamp(29px,4vw,39px);line-height:1.15;letter-spacing:-1.3px;font-weight:650;margin:10px 0 6px}
+h2{font-size:19px;font-weight:650;letter-spacing:-.4px}small,footer{font-size:13px}a{color:var(--good)}
+.brand,.line,.tabs,.nav,.bar,.rail,.rank,.pair{display:flex;align-items:center;gap:9px}
+.brand{font-size:12px;letter-spacing:1.7px;font-weight:700;color:var(--good)}
+.brand span{border-left:1px solid #bdcecb;padding-left:12px;margin-left:4px;color:var(--muted);font-weight:500;letter-spacing:1px}
+.line{justify-content:space-between;flex-wrap:wrap}.pair{flex-wrap:wrap}
+button,select,input{font:600 14px "Segoe UI",Arial,sans-serif;padding:9px 13px;border:1px solid #c8d6d4;border-radius:8px;cursor:pointer;background:white;color:var(--ink);min-width:0}
+button:hover,select:hover{background:#edf6f2}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2ba996;outline-offset:3px}
+.tabs{gap:3px;padding:3px;background:#edf2f1;border-radius:10px;flex-wrap:wrap}
+.tabs button{border-color:transparent;background:transparent;padding:7px 13px;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--good);color:white;box-shadow:0 1px 3px #153d3526}
+section{margin:20px 0;background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.summary{padding:18px 24px}.metrics{display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0 14px}
+.metrics div{display:grid;gap:1px;border-left:1px solid var(--line);padding-left:22px}
+.metrics div:first-child{padding:0;border-left:0}.metrics b{font-size:26px;letter-spacing:-.6px;line-height:1.3}
+.good{color:var(--good)}.warm{color:var(--warm)}.error{color:var(--red)}
+.bar,.rail{height:10px;border-radius:5px;overflow:hidden;gap:0;background:#eef2f1}
+.bar i,.rail i{background:var(--teal);height:100%}.bar i:nth-child(2){background:#cf4c56}.bar i:last-child{background:var(--amber)}
+.summary p{margin-top:8px;font-size:14px}.controls{padding:15px 24px;border-bottom:1px solid var(--line)}
+.work{display:grid;grid-template-columns:34% 1fr}.left,article{padding:22px 26px;min-width:0}
+.left{border-right:1px solid var(--line);background:#fafcfb;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+/* Keep the pad's space in the grid while the canvas is pinned to the viewport. */
+.pad{width:100%;max-width:290px;aspect-ratio:1;margin:0 auto}
+#digit{display:block;width:100%;height:100%;border-radius:11px;background:#162b34;touch-action:none}
+html{scrollbar-gutter:stable}
+html.inking{overflow:hidden;overscroll-behavior:none;overflow-anchor:none;user-select:none}
+.inking #digit{position:fixed;z-index:1}
+#digit.writable{cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#digit:not(.writable){image-rendering:pixelated}
+/* Both modes keep the same space around the pad, even when controls wrap. */
+#examples,#freehand{grid-area:2/1}
+.controls{display:grid;grid-template-columns:max-content minmax(0,1fr)}
+#filters,#hint{grid-area:1/2;justify-self:end}
+#filters{max-width:100%;flex-wrap:nowrap}
+#filter{width:225px}
+#examples[hidden],#freehand[hidden],#hint[hidden]{display:block!important;visibility:hidden}
+#filters[hidden]{display:flex!important;visibility:hidden}
+@media(max-width:630px){
+  .controls{grid-template-columns:minmax(0,1fr)}
+  #filters,#hint{grid-area:2/1;justify-self:start}
+}
+.nav{justify-content:space-between;margin-top:12px}.nav input{width:72px;cursor:text;text-align:center;padding:8px 4px}
+.nav button{font-size:18px;padding:5px 13px}.nav label{font-size:14px}
+#clear{width:100%;margin:12px 0 6px}.left small{display:block;margin-top:6px;text-align:center}
+article{display:flex;flex-direction:column;justify-content:center;gap:15px;container-type:inline-size;overflow-anchor:none}
+.decision{display:flex;gap:16px;flex-wrap:wrap}.decision div{display:grid;gap:3px}.decision div:first-child{flex:1}
+.decision b{font-size:clamp(26px,3.8vw,35px);line-height:1.05;font-weight:650;letter-spacing:-1px}
+/* A minimum height can still grow, shifting the whole pad when scrolled to the bottom.
+   Keep both message slots fixed for each panel width, including large text and zoom. */
+#reason,#note,#readers{flex:none;overflow:auto;overflow-wrap:anywhere}
+#reason{height:calc(2lh + 24px);align-content:safe center;font-size:14px;padding:12px 14px;border-radius:9px;background:#fff3df;color:#814507}
+#note{height:2lh}
+#readers{height:calc(2lh + 13px)}
+@container (max-width:480px){
+  #reason{height:calc(3lh + 24px)}
+}
+@container (max-width:340px){
+  #reason{height:calc(4lh + 24px)}
+  #note{height:3lh}
+  #readers{height:calc(3lh + 13px)}
+}
+#reason.ok{background:var(--pale);color:var(--good)}#reason.bad{background:#fff0ee;color:#8f2f28}
+.rank{display:grid;grid-template-columns:28px 1fr 100px;margin-top:7px;text-align:right;font-size:14px}
+.rank b:first-child{background:#edf3f2;padding:3px;border-radius:6px;text-align:center}
+.rank .rail{height:7px}.rank:first-child b:first-child{background:var(--pale);color:var(--good)}
+.rank:not(:first-child) i{background:#8da5a2}.footnote{border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+footer{margin-top:15px;line-height:1.7}footer p{margin-bottom:6px} [hidden]{display:none!important}
+@media(max-width:770px){.metrics div{padding-left:10px}.metrics b{font-size:21px}.work{grid-template-columns:40% 1fr}.left,article{padding:17px}.summary,.controls{padding:15px}.decision{gap:10px}.tabs button{padding:7px 9px}}
+@media(max-width:630px){.work{display:block}.left{border:0;border-bottom:1px solid var(--line)}.left .nav{max-width:290px;margin:12px auto 0}.metrics{grid-template-columns:repeat(3,1fr);row-gap:14px}.metrics div:nth-child(4){border:none;padding:0;grid-column:span 2}.metrics div:nth-child(5){padding-left:8px}.metrics b{font-size:20px}.metrics small{font-size:12px}.tabs button{padding:7px 8px}main{margin:16px auto}section{margin:14px 0}.decision b{font-size:26px}.rank{grid-template-columns:24px 1fr 93px}select{max-width:100%}}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="9" height="9" rx="2"/><rect x="12" y="1" width="9" height="9" rx="2" opacity=".58"/><rect x="1" y="12" width="9" height="9" rx="2" opacity=".58"/><circle cx="16.5" cy="16.5" r="4.5"/></svg>DIGIT LAB <span>MNIST · 10,000 TEST DIGITS</span></div>
+<h1>A digit or Unknown?</h1>
+<p>Three networks read the same handwriting. When their average score falls below the cutoff, the answer is Unknown.</p>
+<section class="summary">
+<div class="line"><h2>Minimum score</h2><div class="tabs" id="cutoffs" role="group" aria-label="Minimum score"></div></div>
+<div class="metrics" aria-live="polite">
+<div><small>Correct</small><b class="good" id="right"></b></div>
+<div><small>Wrong</small><b id="wrong"></b></div>
+<div><small>Unknown</small><b class="warm" id="unknown"></b></div>
+<div><small>Accuracy among answers</small><b class="good" id="accuracy"></b></div>
+<div><small>Coverage</small><b id="coverage"></b></div>
+</div>
+<div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<p id="caption"></p>
+</section>
+<section>
+<div class="line controls">
+<div class="tabs"><button id="test" aria-pressed="true">Test digits</button><button id="draw" aria-pressed="false">Draw a digit</button></div>
+<div class="pair" id="filters"><label for="filter">Show</label><select id="filter"></select></div>
+<small id="hint" hidden>Draw one digit. Lift to check it.</small>
+</div>
+<div class="work">
+<div class="left">
+<div class="pad"><canvas width="28" height="28" id="digit" aria-label="Digit image" draggable="false"></canvas></div>
+<div id="examples">
+<div class="nav"><button id="prev" aria-label="Previous digit">←</button><label>Image <input id="index" type="number" min="0" max="9999" aria-label="Test image number"></label><button id="next" aria-label="Next digit">→</button></div>
+<small id="position"></small></div>
+<div id="freehand" hidden><button id="clear">Clear drawing</button><small>Your drawing stays on this device. Test totals stay fixed.</small></div>
+</div>
+<article>
+<div class="decision" aria-live="polite"><div><small>Answer</small><b id="answer"></b></div><div id="truthBox"><small>MNIST label</small><b id="truth"></b></div></div>
+<p id="reason"></p>
+<div><div class="line"><h2>Leading digits</h2><small>Mean score</small></div>
+<div id="ranking"></div></div>
+<p id="readers" class="footnote"></p>
+</article>
+</div>
+</section>
+<footer><p>The 99.9% default was chosen on validation data. The scores are averages of three softmax outputs. Even a high score can be wrong. The test set contains labeled digits only.</p>
+Stroke models 183–185 · <a href="../README.md">Experiment notes</a> · <a href="results.json">Test counts</a> · MNIST by Yann LeCun and Corinna Cortes, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
+</main>
+<script>
+const data=__DATA__;
+const atlas=new Image();
+atlas.src="data:image/png;base64,__ATLAS__";
+const $=id=>document.getElementById(id);
+const unpack=s=>new Float32Array(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer);
+const projection=unpack(data.matrix),heads=data.heads.map(layers=>layers.map(layer=>layer.map(unpack)));
+const count=n=>n.toLocaleString("en-US"),pct=x=>Number((100*x).toFixed(5))+"%";
+function features(x){
+  const votes=new Float64Array(16*484),patch=new Float64Array(49);
+  for(let y=0;y<22;y++)for(let col=0;col<22;col++){
+    const site=22*y+col;
+    for(let i=0;i<7;i++)for(let j=0;j<7;j++)patch[i*7+j]=x[28*(y+i)+col+j]/255;
+    for(let d=0;d<16;d++){
+      let a=0;
+      for(let j=0;j<49;j++)a+=projection[49*d+j]*patch[j];
+      votes[d*484+site]=a;
+    }
+    const denom=votes[site]**2+votes[968+site]**2+1e-6;
+    for(let d=0;d<16;d++){
+      const k=d*484+site,v=Math.max(0,votes[k]);
+      votes[k]=d<8?v*v*v/denom:v;
+    }
+  }
+  const result=new Float64Array(784);
+  for(let d=0;d<16;d++)for(let y=0;y<7;y++)for(let x=0;x<7;x++){
+    const start=d*484+66*y+3*x;
+    let a=0;
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)a+=votes[start+22*i+j];
+    result[49*d+7*y+x]=Math.sqrt(a/16);
+  }
+  return result;
+}
+function network(head,x){
+  for(let l=0;l<head.length;l++){
+    const [w,b]=head[l],h=new Float64Array(b.length);
+    for(let row=0;row<b.length;row++){
+      let a=b[row],off=row*x.length;
+      for(let j=0;j<x.length;j++)a+=w[off+j]*x[j];
+      h[row]=l<2?a/(1+Math.exp(-a)):a;
+    }
+    x=h;
+  }
+  const max=Math.max(...x),ex=x.map(n=>Math.exp(n-max)),sum=ex.reduce((a,b)=>a+b);
+  return ex.map(n=>n/sum);
+}
+function read(x){
+  const flat=x.every(n=>n===x[0]),f=flat?null:features(x);
+  const votes=heads.map(h=>flat?new Float64Array(10).fill(.1):network(h,f));
+  const scores=Array.from({length:10},(_,i)=>(votes[0][i]+votes[1][i]+votes[2][i])/3);
+  const order=scores.map((v,i)=>i).sort((a,b)=>scores[b]-scores[a]),guess=order[0];
+  return {votes,scores,order,guess,best:scores[guess],flat};
+}
+let id=data.start,cutoff=data.cutoff,groups={},chosen=[],drawing=false,reading=null;
+const board=$("digit"),ctx=board.getContext("2d",{willReadFrequently:true});
+const source=document.createElement("canvas"),src=source.getContext("2d",{willReadFrequently:true});
+source.width=source.height=28;
+function imageAt(n){
+  src.drawImage(atlas,28*(n%100),28*Math.floor(n/100),28,28,0,0,28,28);
+  const raw=src.getImageData(0,0,28,28).data;
+  return Uint8Array.from({length:784},(_,i)=>raw[i*4]);
+}
+function showDecision(){
+  const {guess,best,scores,votes,order,flat}=reading,blank=drawing&&flat;
+  const accepted=!blank&&best>=cutoff,wrong=accepted&&!drawing&&guess!==Number(data.truth[id]);
+  $("answer").textContent=accepted?guess:"Unknown";
+  $("answer").className=wrong?"error":accepted?"good":"warm";
+  $("truth").textContent=data.truth[id];
+  $("reason").className=wrong?"bad":accepted?"ok":"";
+  const confidence=best>.9999999?">99.99999%":pct(best);
+  let why=guess+" leads with "+confidence+". ";
+  if(blank)why="Draw a digit to compare the three networks.";
+  else if(!accepted)why+="That falls below the "+pct(cutoff)+" cutoff.";
+  else if(!cutoff)why+="The cutoff is off.";
+  else why+="That clears the "+pct(cutoff)+" cutoff.";
+  if(wrong)why+=" This answer is wrong.";
+  $("reason").textContent=why;
+  $("ranking").innerHTML=order.slice(0,3).map(i=>{
+    const label=blank?"—":scores[i]<1e-7?"&lt;0.00001%":scores[i]>.9999999?"&gt;99.99999%":pct(scores[i]);
+    return '<div class="rank"><b>'+(blank?"–":i)+'</b><div class="rail"><i style="width:'+(blank?0:scores[i]*100)+'%"></i></div><span>'+label+'</span></div>';
+  }).join("");
+  const tops=votes.map(v=>v.indexOf(Math.max(...v)));
+  const result=tops.every(i=>i===guess)?"All three networks favor "+guess+".":"Network choices are "+tops.join(", ")+".";
+  $("readers").textContent=blank?"The drawing is centered before classification.":result+(drawing?"":" The previous single model chose "+data.previous[id]+".");
+}
+function display(){
+  if(!drawing){
+    const pixels=imageAt(id);
+    ctx.drawImage(source,0,0);
+    reading=read(pixels);
+    $("index").value=id;
+    $("position").textContent=count(chosen.indexOf(id)+1)+" of "+count(chosen.length)+" in this group";
+  }
+  showDecision();
+}
+function selectGroup(){
+  chosen=groups[$("filter").value];
+  if(!chosen.includes(id))id=chosen[0];
+  display();
+}
+function refresh(){
+  document.querySelectorAll("#cutoffs button").forEach((el,i)=>el.setAttribute("aria-pressed",data.cutoffs[i]===cutoff));
+  groups={all:[],unknown:[],accepted:[],wrong:[],forced:[],oldWrong:[],oldRight:[]};
+  for(let i=0;i<data.score.length;i++){
+    const missed=data.guess[i]!==data.truth[i];
+    groups.all.push(i);
+    if(missed)groups.forced.push(i);
+    if(data.score[i]>=cutoff){
+      groups.accepted.push(i);
+      if(missed)groups.wrong.push(i);
+    }else{
+      groups.unknown.push(i);
+      groups[data.previous[i]===data.truth[i]?"oldRight":"oldWrong"].push(i);
+    }
+  }
+  const n=groups.all.length,w=groups.wrong.length,a=groups.accepted.length,u=n-a;
+  $("right").textContent=count(a-w);
+  $("wrong").textContent=count(w);$("wrong").className=w?"error":"";
+  $("unknown").textContent=count(u);
+  $("accuracy").textContent=a?(w?((a-w)*100/a).toFixed(3)+"%":"100%"):"—";
+  $("coverage").textContent=pct(a/n);
+  $("caption").textContent=count(a)+" of "+count(n)+" digits received an answer. "+(u?"Unknowns are excluded from answer accuracy.":"Every image received a digit.");
+  document.querySelectorAll(".bar i").forEach((el,i)=>{el.style.width=100*[a-w,w,u][i]/n+"%"});
+  const names={all:"All test digits",unknown:"Unknown",accepted:"Answered",wrong:"Wrong answers",forced:"Wrong if forced",oldWrong:"Unknown · previously wrong",oldRight:"Unknown · previously right"};
+  const keep=$("filter").value;
+  $("filter").replaceChildren();
+  for(const [k,v] of Object.entries(groups)){
+    const option=new Option(names[k]+" ("+count(v.length)+")",k);
+    option.disabled=!v.length;
+    $("filter").add(option);
+  }
+  $("filter").value=groups[keep]?.length?keep:"all";
+  selectGroup();
+}
+for(const c of data.cutoffs){
+  const btn=document.createElement("button");
+  btn.textContent=c?pct(c):"Off";
+  btn.onclick=()=>{cutoff=c;refresh()};
+  $("cutoffs").append(btn);
+}
+$("filter").onchange=selectGroup;
+$("index").onchange=()=>{
+  id=Math.max(0,Math.min(9999,Math.trunc(Number($("index").value))));
+  if(!chosen.includes(id))$("filter").value="all";
+  selectGroup();
+};
+function move(by){id=chosen[(chosen.indexOf(id)+by+chosen.length)%chosen.length];display()}
+$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
+let pen=null,pending=null;
+function classifyDrawing(){
+  pending=null;
+  if(!drawing||pen)return;
+  const raw=ctx.getImageData(0,0,280,280).data;
+  let l=280,r=-1,t=280,b=-1;
+  for(let i=0;i<280*280;i++)if(raw[i*4+3]>16){
+    const x=i%280,y=Math.floor(i/280);
+    l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+  }
+  src.clearRect(0,0,28,28);
+  if(r>=0){
+    const w=r-l+1,h=b-t+1,k=20/Math.max(w,h);
+    src.imageSmoothingQuality="high";
+    src.drawImage(board,l,t,w,h,14-w*k/2,14-h*k/2,w*k,h*k);
+  }
+  const small=src.getImageData(0,0,28,28).data;
+  reading=read(Uint8Array.from({length:784},(_,i)=>small[i*4+3]));
+  display();
+}
+function stopDrawing(){
+  clearTimeout(pending);
+  pending=null;
+  if(!pen)return;
+  const {id}=pen;
+  pen=null;
+  if(board.hasPointerCapture(id))board.releasePointerCapture(id);
+  document.documentElement.classList.remove("inking");
+  board.removeAttribute("style");
+}
+function clearDrawing(){
+  stopDrawing();
+  ctx.clearRect(0,0,280,280);
+  classifyDrawing();
+}
+function switchMode(draw){
+  if(drawing===draw)return;
+  drawing=draw;
+  for(const name of ["examples","filters","truthBox"])$(name).hidden=draw;
+  for(const name of ["freehand","hint"])$(name).hidden=!draw;
+  $("test").setAttribute("aria-pressed",!draw);
+  $("draw").setAttribute("aria-pressed",draw);
+  board.width=board.height=draw?280:28;
+  board.classList.toggle("writable",draw);
+  if(draw)clearDrawing();
+  else{stopDrawing();display()}
+}
+function point(e,box){
+  return [(e.clientX-box.left)*board.width/box.width,(e.clientY-box.top)*board.height/box.height];
+}
+board.onpointerdown=e=>{
+  if(!drawing||pen||e.button!==0||!e.isPrimary)return;
+  e.preventDefault();
+  stopDrawing();
+  board.setPointerCapture(e.pointerId);
+  const box=board.getBoundingClientRect();
+  pen={id:e.pointerId,box,last:point(e,box)};
+  Object.assign(board.style,{left:box.left+"px",top:box.top+"px",width:box.width+"px",height:box.height+"px"});
+  document.documentElement.classList.add("inking");
+  ctx.fillStyle=ctx.strokeStyle="white";ctx.lineWidth=23;ctx.lineCap=ctx.lineJoin="round";
+  ctx.beginPath();ctx.arc(...pen.last,ctx.lineWidth/2,0,2*Math.PI);ctx.fill();
+};
+function extendStroke(e){
+  if(e.pointerId!==pen?.id)return;
+  const {box}=pen;
+  ctx.beginPath();ctx.moveTo(...pen.last);
+  // Recover the curve between browser frames, including the release position.
+  for(const sample of e.getCoalescedEvents?.()||[])ctx.lineTo(...point(sample,box));
+  pen.last=point(e,box);
+  ctx.lineTo(...pen.last);
+  ctx.stroke();
+}
+board.onpointermove=extendStroke;
+function finishStroke(){
+  if(!pen)return;
+  stopDrawing();
+  // Give the last ink time to paint and combine strokes made in quick succession.
+  pending=setTimeout(classifyDrawing,75);
+}
+board.onpointerup=board.onpointercancel=board.onlostpointercapture=e=>{
+  if(e.pointerId!==pen?.id)return;
+  if(e.type==="pointerup")extendStroke(e);
+  finishStroke();
+};
+window.addEventListener("blur",finishStroke);
+board.oncontextmenu=e=>{if(drawing)e.preventDefault()};
+$("draw").onclick=()=>switchMode(true);
+$("test").onclick=()=>switchMode(false);
+$("clear").onclick=clearDrawing;
+atlas.decode().then(()=>{
+  refresh();
+  if(location.hash==="#draw")switchMode(true);
+  window.addEventListener("hashchange",()=>{if(location.hash==="#draw")switchMode(true)});
+});
+</script>
+</body>
+</html>

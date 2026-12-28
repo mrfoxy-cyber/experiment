@@ -1,0 +1,109 @@
+"""Export an offline verifier and audit every digit query against the saved runs."""
+import base64
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+
+# Import this folder's drawing helpers before benchmark adds the older MNIST
+# directory (which contains a different unknown_report.py) to the search path.
+from unknown_report import digits, encode, gray_png, head_weights
+import candidate_check as cc
+import candidate_score as score
+from candidate_check import ca, b, u
+
+
+def binary_metrics(answers, truth):
+    match = torch.arange(10)[None,:] == truth[:,None]
+    return dict(yes=int((answers==cc.YES).sum()), no=int((answers==cc.NO).sum()),
+                unknown=int((answers==cc.UNKNOWN).sum()),
+                false_yes=int(((answers==cc.YES) & ~match).sum()),
+                false_no=int(((answers==cc.NO) & match).sum()))
+
+
+def detector_weights(net):
+    return dict(rules=net.base.rules,
+                weights={k:v.flatten().tolist() for k,v in net.state_dict().items()})
+
+
+@torch.no_grad()
+def build(out, archive, device="cpu"):
+    info = b.read(out/"results.json")
+    val = b.read(out/"validation.json")
+    if (b.digest(archive) != b.CHECKSUM or b.digest(out/"validation.json") != info["validation"]
+            or b.digest(out/"predictions.npz") != info["predictions"]
+            or val["sources"] != [b.digest(d/"selection.json") for d in (u.SOURCE,cc.SPECIALISTS)]):
+        raise ValueError("Changed inputs or results")
+    model = cc.load(device)
+    with np.load(archive, allow_pickle=False) as data, np.load(out/"predictions.npz") as p:
+        truth = torch.from_numpy(p["truth"])
+        np.testing.assert_array_equal(data["y_test"],truth.numpy())
+        ev = cc.Evidence(torch.from_numpy(p["strokes"]),torch.from_numpy(p["detectors"]))
+        if score.summarize(ev,truth) != info["rows"]:
+            raise ValueError("The original comparison did not replay")
+        decisions = cc.decisions(ev)
+        for name in info["rows"]:
+            np.testing.assert_array_equal(decisions[name].numpy(),p[name])
+        # Replay the conditional path from pixels. No detector work is needed
+        # on images accepted by stage one. The historical archive has both
+        # sets of scores for every image, for comparisons with the older rules.
+        index = b.split()[1]
+        validation = cc.predict(model, data["x_train"][index]).cpu()
+        live = cc.predict(model,data["x_test"]).cpu()
+        torch.testing.assert_close(live,decisions["cascade"])
+        answers = cc.checks(ev)
+        accepted = decisions[cc.DEFAULT_RULE] != cc.UNKNOWN
+        forwarded = ev.strokes.max(1).values < cc.CUTOFF
+        recovered = accepted & forwarded
+        checks = dict(default=cc.DEFAULT_RULE, stages=score.stages(ev,truth),
+                      validation=u.counts(validation,torch.from_numpy(data["y_train"][index])),
+                      code=b.digest(Path(cc.__file__)), questions=answers.numel(),
+                      counts=binary_metrics(answers,truth),
+                      unresolved=binary_metrics(answers[~accepted],truth[~accepted]))
+        with (out/"cascade.npz").open("wb") as file:
+            np.savez_compressed(file,truth=truth.numpy(),forwarded=forwarded.numpy(),
+                                decision=live.numpy(),answers=answers.numpy())
+        checks["predictions"] = b.digest(out/"cascade.npz")
+        print(checks)
+        (out/"cascade.json").write_text(json.dumps(checks,indent=2)+"\n",encoding="utf-8")
+        if not (out/"checks.json").exists():
+            strict = cc.checks(ev,"strict")
+            mask = decisions["strict"] == cc.UNKNOWN
+            b.write(out/"checks.json",dict(default="strict",selected_on_validation=val["selected"],
+                    code=b.digest(Path(cc.__file__)),questions=strict.numel(),
+                    counts=binary_metrics(strict,truth),unresolved=binary_metrics(strict[mask],truth[mask])))
+        atlas = data["x_test"].reshape(100,100,28,28).transpose(0,2,1,3).reshape(2800,2800)
+        strokes = model["strokes"]
+        payload = dict(truth=digits(truth), start=int(torch.where(recovered)[0][0]) if recovered.any() else 0,
+                       cutoff=cc.CUTOFF, forwarded=digits(forwarded.long()),
+                       mode=cc.DEFAULT_RULE, first=digits(ev.candidates()[:,0]),
+                       choices={k:"".join("-" if i<0 else str(i) for i in v.tolist())
+                                for k,v in decisions.items()},
+                       matrix=encode(strokes.measure.matrix.T),
+                       heads=[head_weights(head) for head in strokes.heads],
+                       detectors=[detector_weights(net) for net in model["detectors"]],
+                       saved=encode(ev.detectors))
+    template = (ca.HERE/"candidate.html.in").read_text(encoding="utf-8")
+    # Keep the existing drawing pad, stroke calculations and navigation in sync.
+    shared = (ca.HERE/"unknown.html.in").read_text(encoding="utf-8")
+    def part(start,end):
+        a = shared.index(start)
+        return shared[a:shared.index(end,a)]
+    pieces = dict(STYLE=part("<style>","</style>"), HEADER=part('<div class="brand">',"<h1>"),
+                  METRICS=part('<div class="metrics"','<article>'),
+                  READER=part("const data=","let id=data.start"),
+                  ATLAS_READER=part("const board=","function showDecision"),
+                  PAD=part('$("filter").onchange=',"</script>").replace("reading=read(","reading=readDrawing("),
+                  DETECTOR=(ca.HERE/"candidate.js").read_text(encoding="utf-8"),
+                  DATA=json.dumps(payload,separators=(",",":"),allow_nan=False),
+                  ATLAS=base64.b64encode(gray_png(atlas)).decode("ascii"))
+    for key,value in pieces.items():
+        template = template.replace(f"__{key}__",value)
+    (out/"Report.html").write_text(template,encoding="utf-8")
+
+
+if __name__ == "__main__":
+    args = ca.arguments()
+    b.configure(args.device)
+    build(args.out,args.archive,args.device)

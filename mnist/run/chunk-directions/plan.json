@@ -1,0 +1,34 @@
+{
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "control_seed": 186,
+  "directions": [
+    "above_left",
+    "above_right",
+    "below_left",
+    "below_right",
+    "left",
+    "right",
+    "above",
+    "below"
+  ],
+  "code": [
+    "4b835e637b5320ec9ac001a15683ded68a0e70b272820477ca2c349f3b1fa15b",
+    "a8736bf316d67fb875ae5a817a0d10f334f4125a3982729d51f3388afb380c92",
+    "333ac6643ca90ae658fb8c66803904619703b9965db83cc1bfc05a92c0c3795d",
+    "89b51bd261a70102f0ebad6bfee93a6425bb2c38a1166321b9f7583ae7b26486"
+  ],
+  "source": "ac319668150cb4b9b47bfdd9908ffc7f5110815cd35f544ff51a7cb7c730c078",
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split_seed": 2026,
+  "epochs": 30,
+  "batch": 4096,
+  "sigma": 0.055,
+  "pools": [
+    "geometric",
+    "arithmetic"
+  ]
+}

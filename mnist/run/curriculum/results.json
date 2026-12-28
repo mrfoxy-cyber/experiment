@@ -1,0 +1,272 @@
+{
+  "chosen_by_validation": {
+    "regional": "regional-184.pt",
+    "matched": "matched-185.pt",
+    "extended": "extended-184.pt"
+  },
+  "test_images": 10000,
+  "trials": {
+    "matched": {
+      "runs": [
+        {
+          "seed": 183,
+          "counts": {
+            "regional": {
+              "correct28": 9844,
+              "correct56": 9846,
+              "both": 9777,
+              "only28": 67,
+              "only56": 69,
+              "neither": 87
+            },
+            "matched": {
+              "correct28": 9851,
+              "correct56": 9840,
+              "both": 9777,
+              "only28": 74,
+              "only56": 63,
+              "neither": 86
+            }
+          },
+          "changes": {
+            "correct28": {
+              "fixed": 78,
+              "lost": 71,
+              "net": 7
+            },
+            "correct56": {
+              "fixed": 62,
+              "lost": 68,
+              "net": -6
+            },
+            "both": {
+              "fixed": 87,
+              "lost": 87,
+              "net": 0
+            }
+          }
+        },
+        {
+          "seed": 184,
+          "counts": {
+            "regional": {
+              "correct28": 9845,
+              "correct56": 9857,
+              "both": 9787,
+              "only28": 58,
+              "only56": 70,
+              "neither": 85
+            },
+            "matched": {
+              "correct28": 9837,
+              "correct56": 9829,
+              "both": 9755,
+              "only28": 82,
+              "only56": 74,
+              "neither": 89
+            }
+          },
+          "changes": {
+            "correct28": {
+              "fixed": 71,
+              "lost": 79,
+              "net": -8
+            },
+            "correct56": {
+              "fixed": 59,
+              "lost": 87,
+              "net": -28
+            },
+            "both": {
+              "fixed": 72,
+              "lost": 104,
+              "net": -32
+            }
+          }
+        },
+        {
+          "seed": 185,
+          "counts": {
+            "regional": {
+              "correct28": 9843,
+              "correct56": 9831,
+              "both": 9760,
+              "only28": 83,
+              "only56": 71,
+              "neither": 86
+            },
+            "matched": {
+              "correct28": 9853,
+              "correct56": 9843,
+              "both": 9782,
+              "only28": 71,
+              "only56": 61,
+              "neither": 86
+            }
+          },
+          "changes": {
+            "correct28": {
+              "fixed": 81,
+              "lost": 71,
+              "net": 10
+            },
+            "correct56": {
+              "fixed": 77,
+              "lost": 65,
+              "net": 12
+            },
+            "both": {
+              "fixed": 106,
+              "lost": 84,
+              "net": 22
+            }
+          }
+        }
+      ],
+      "mean_pct": {
+        "regional": {
+          "correct28": 98.44,
+          "correct56": 98.44666666666667,
+          "both": 97.74666666666667
+        },
+        "matched": {
+          "correct28": 98.47,
+          "correct56": 98.37333333333333,
+          "both": 97.71333333333334
+        }
+      }
+    },
+    "extended": {
+      "runs": [
+        {
+          "seed": 183,
+          "counts": {
+            "regional": {
+              "correct28": 9844,
+              "correct56": 9846,
+              "both": 9777,
+              "only28": 67,
+              "only56": 69,
+              "neither": 87
+            },
+            "extended": {
+              "correct28": 9856,
+              "correct56": 9847,
+              "both": 9782,
+              "only28": 74,
+              "only56": 65,
+              "neither": 79
+            }
+          },
+          "changes": {
+            "correct28": {
+              "fixed": 82,
+              "lost": 70,
+              "net": 12
+            },
+            "correct56": {
+              "fixed": 65,
+              "lost": 64,
+              "net": 1
+            },
+            "both": {
+              "fixed": 92,
+              "lost": 87,
+              "net": 5
+            }
+          }
+        },
+        {
+          "seed": 184,
+          "counts": {
+            "regional": {
+              "correct28": 9845,
+              "correct56": 9857,
+              "both": 9787,
+              "only28": 58,
+              "only56": 70,
+              "neither": 85
+            },
+            "extended": {
+              "correct28": 9846,
+              "correct56": 9833,
+              "both": 9767,
+              "only28": 79,
+              "only56": 66,
+              "neither": 88
+            }
+          },
+          "changes": {
+            "correct28": {
+              "fixed": 75,
+              "lost": 74,
+              "net": 1
+            },
+            "correct56": {
+              "fixed": 62,
+              "lost": 86,
+              "net": -24
+            },
+            "both": {
+              "fixed": 77,
+              "lost": 97,
+              "net": -20
+            }
+          }
+        },
+        {
+          "seed": 185,
+          "counts": {
+            "regional": {
+              "correct28": 9843,
+              "correct56": 9831,
+              "both": 9760,
+              "only28": 83,
+              "only56": 71,
+              "neither": 86
+            },
+            "extended": {
+              "correct28": 9854,
+              "correct56": 9842,
+              "both": 9791,
+              "only28": 63,
+              "only56": 51,
+              "neither": 95
+            }
+          },
+          "changes": {
+            "correct28": {
+              "fixed": 81,
+              "lost": 70,
+              "net": 11
+            },
+            "correct56": {
+              "fixed": 77,
+              "lost": 66,
+              "net": 11
+            },
+            "both": {
+              "fixed": 114,
+              "lost": 83,
+              "net": 31
+            }
+          }
+        }
+      ],
+      "mean_pct": {
+        "regional": {
+          "correct28": 98.44,
+          "correct56": 98.44666666666667,
+          "both": 97.74666666666667
+        },
+        "extended": {
+          "correct28": 98.52,
+          "correct56": 98.40666666666667,
+          "both": 97.8
+        }
+      }
+    }
+  },
+  "selection_hash": "15151488cec8d4b89e3b63192d29934009906202268ea69c2b776859ea90e603",
+  "predictions_hash": "6003f0e1a54f94de44f021309f47ae8549ab02b2876a8723c70c1ff07ca0d9be"
+}

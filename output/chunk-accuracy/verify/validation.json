@@ -1,0 +1,67 @@
+{
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split": 2026,
+  "sources": [
+    "3d452345c5e2259616696f4fc297d97a2710316195a563bf65c8d30266678887",
+    "046f90e882d0c6cdeda145c0c8d395719713b3441d60e6777fb2e68882c05deb"
+  ],
+  "code": [
+    "44196bcca347a63ff79a5fed6c3ae96730e4d2f594cc9053266aebc118c93655",
+    "d997be43bf484638d45076a3cfbb96a322c84186a7f0b1cc7479c1691d049dee",
+    "b059eaab396d58225437b4b37c43031cc192052f1cf7a8b989aa331fd9c6598e"
+  ],
+  "top": 4,
+  "base": 0.999,
+  "minimum": 0.95,
+  "selected": "confirmed",
+  "rows": {
+    "original": {
+      "correct": 8784,
+      "wrong": 0,
+      "unknown": 1216,
+      "answered": 8784,
+      "coverage": 87.84,
+      "accuracy": 100.0,
+      "added": 0,
+      "added_wrong": 0,
+      "fixed": 0,
+      "spoiled": 0
+    },
+    "override": {
+      "correct": 9421,
+      "wrong": 18,
+      "unknown": 561,
+      "answered": 9439,
+      "coverage": 94.39,
+      "accuracy": 99.80930183282128,
+      "added": 655,
+      "added_wrong": 18,
+      "fixed": 5,
+      "spoiled": 12
+    },
+    "confirmed": {
+      "correct": 9374,
+      "wrong": 0,
+      "unknown": 626,
+      "answered": 9374,
+      "coverage": 93.74,
+      "accuracy": 100.0,
+      "added": 590,
+      "added_wrong": 0,
+      "fixed": 0,
+      "spoiled": 0
+    },
+    "strict": {
+      "correct": 9097,
+      "wrong": 0,
+      "unknown": 903,
+      "answered": 9097,
+      "coverage": 90.97,
+      "accuracy": 100.0,
+      "added": 313,
+      "added_wrong": 0,
+      "fixed": 0,
+      "spoiled": 0
+    }
+  }
+}

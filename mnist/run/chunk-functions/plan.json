@@ -1,0 +1,21 @@
+{
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split_seed": 2026,
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "scales": [
+    0.055,
+    0.07,
+    0.085
+  ],
+  "epochs": 30,
+  "batch": 4096,
+  "neurons": 5,
+  "train": 400000,
+  "validation": 80000,
+  "model_code": "333ac6643ca90ae658fb8c66803904619703b9965db83cc1bfc05a92c0c3795d",
+  "train_code": "89b51bd261a70102f0ebad6bfee93a6425bb2c38a1166321b9f7583ae7b26486"
+}

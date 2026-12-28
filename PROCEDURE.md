@@ -1,0 +1,84 @@
+# Training, verification and replay
+
+[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See three decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
+
+## 1. Prepare the images
+
+The input is a batch of unsigned 8-bit grayscale images, 28 × 28 pixels, with bright ink on a black background. The browser keeps the original stroke on screen. After release it crops a copy around the ink, scales the longer side to 20 pixels and centers it in a 28 × 28 frame. A constant image returns Unknown.
+
+The [MNIST archive](data/mnist.npz) has SHA-256 `731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1`. NumPy's default generator with seed 2026 permutes 60,000 training rows. The [saved indices](mnist/run/indices.npz) assign 50,000 to fitting and 10,000 to validation. Each digit and its enlarged view stay together. The 10,000 official test images keep their original order. See [dataset credit and source](README.md#dataset).
+
+## 2. Train the stroke readers
+
+[Training code](output/chunk-accuracy/chunk_accuracy.py) · [Plan](output/chunk-accuracy/run/plan.json) · [Validation history](output/chunk-accuracy/run/selection.json)
+
+1. Fit a quadratic surface in every 7 × 7 window at stride one. Project its coefficients onto eight slope directions and four curvature axes with separate sign channels.
+2. Pool each of the 16 channels over 4 × 4 neighborhoods at stride three and take square roots. The 7 × 7 × 16 result gives 784 measurements per image.
+3. Train a classifier with 256 and 128 hidden units, batch normalization, SiLU, dropout and ten output scores. Repeat with seeds 183, 184 and 185.
+4. Use AdamW with batches of 500 for 48 epochs and cosine learning-rate decay from 0.004 to 0.00012. Keep roughly one fifth of examples clean. Vary translation, rotation, shear, scale and local shape for the rest.
+5. For each seed select the checkpoint with the most correct validation labels, breaking ties by lower loss and then earlier epoch. Average the three softmax distributions at inference.
+
+The [comparison](output/chunk-accuracy/run/results.json) includes a small CNN and two classifiers using fewer fitted surfaces. The earlier studies cover [quadratic patches](mnist/CHUNK_FUNCTIONS.md), [digit scores](mnist/CHUNK_DIGITS.md), [directional prediction](mnist/CHUNK_DIRECTIONS.md) and [the two-choice model](mnist/CHUNK_CHOOSER.md).
+
+## 3. Train the independent digit detectors
+
+[Drawing lessons](mnist/drawing_lessons.py) · [Curriculum](mnist/curriculum.py) · [Detector training](mnist/specialists.py) · [Selected checkpoints](mnist/run/specialists/selection.json)
+
+The detector backbone learns from 50,000 synthetic stroke pairs followed by 50,000 synthetic shape pairs. Each lesson has a separate 2,500-pair check set. From the seed 184 shape checkpoint, copy the learned filters, ink layer and hidden curves into ten separate networks. Replace the shape output with a binary head for each digit. Each network has 1,830 trainable parameters.
+
+The detectors use 20 filters with four regional maxima each, eight spatial relations and seven ink-grid signals. Each batch of 500 contains half positives and half rotating negatives. Each detector trains for 20 epochs with its own Adam state, using the mean binary cross-entropy over 28 × 28 and bilinear 56 × 56 views plus a curve penalty. Check epochs 5, 10, 14, 18 and 20. Select the lowest balanced validation loss per detector. The auxiliary connected networks in the saved comparison are separate from the independent detectors used here.
+
+## 4. Route a reading
+
+[Python decisions](output/chunk-accuracy/candidate_check.py) · [Browser decisions](output/chunk-accuracy/candidate.js) · [Recorded results](output/chunk-accuracy/verify/cascade.json)
+
+At a leading mean score of at least 99%, the first stage immediately returns its digit. Otherwise, take the four highest stroke scores. The detectors evaluate the same image at two sizes. Exactly one of the four candidates must reach 99% at each size, and both sizes must select the same digit. All other outcomes return Unknown. In Python the value is −1. A question about any digit on an unresolved image also returns −1.
+
+| Stage | Received | Correct | Wrong | Sent onward | Unknown |
+|---|---:|---:|---:|---:|---:|
+| Stroke readers | 10,000 | 9,538 | 1 | 461 | 0 |
+| Digit detectors | 461 | 93 | 7 | 0 | 361 |
+
+The 361 abstentions include 357 missing votes, two multiple votes and two disagreements. The 10,000 validation images produced 9,615 correct, 14 wrong and 371 Unknown. The scores are uncalibrated. The reused, digit-only test set cannot establish a rejection rate for arbitrary scribbles. The two views share the same source image.
+
+## 5. Reproduce the results
+
+Run from the root in an environment with the [requirements](requirements.txt) installed. The original source and JSON byte sequences are preserved because the checkpoint loaders verify their digests. The commands pass the local archive explicitly. The tests read that same archive.
+
+```sh
+python replay.py
+python -m unittest discover -s output/chunk-accuracy -p "test_*.py"
+python -m unittest discover -s mnist -p "test_chunk*.py"
+```
+
+To recalculate the comparisons from frozen weights, select fresh output directories. CPU is supported. Use `--device cuda` with a suitable PyTorch installation for faster scoring.
+
+```sh
+python output/chunk-accuracy/candidate_score.py scratch/verify --archive data/mnist.npz --device cpu
+python output/chunk-accuracy/candidate_report.py scratch/verify --archive data/mnist.npz --device cpu
+```
+
+To retrain the stroke classifiers and the ten independent detectors from the released synthetic shape checkpoint, run the following from the root.
+
+```sh
+python output/chunk-accuracy/chunk_accuracy.py scratch/strokes --archive data/mnist.npz --device cpu
+python output/chunk-accuracy/score.py scratch/strokes --archive data/mnist.npz --device cpu
+python mnist/specialists.py mnist/run --out specialists-replay --archive data/mnist.npz --device cpu
+```
+
+These commands keep new runs separate from the published checkpoints. Hardware and library versions can affect training. The released loader continues to verify the recorded checkpoints. Supporting files under `biggergrid`, `combos`, `sigmoid` and `mnist/run` preserve the earlier architectures, baselines and checkpoint lineage that the loader checks.
+
+## 6. Rebuild and test the website
+
+The site uses the saved standalone reports, with a direct route to drawing and links to the examples. It has no application server. GitHub Pages serves `docs/` from `main`. Use Node.js and Playwright for browser tests.
+
+```sh
+python build_site.py
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node test_site.cjs
+node output/chunk-accuracy/test_candidate_report.cjs output/chunk-accuracy/verify --all
+node output/chunk-accuracy/test_unknown_report.cjs output/chunk-accuracy/unknown --all
+```
+
+The original reader and verifier have separate pages. The [detailed results](output/chunk-accuracy/README.md) include all historical cutoffs and instructions for rebuilding the underlying reports.

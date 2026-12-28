@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check a digit · Digit Lab</title>
+__STYLE__
+.ask{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.ask button{padding:7px 0;font-size:16px}
+.ask [aria-pressed=true]{color:white;background:var(--good);border-color:var(--good)}
+.decision{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
+.decision b{font-size:clamp(18px,7cqw,29px)}
+table{--cell-pad:6px;width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;text-align:right}
+th:first-child{width:16%}
+th{color:var(--muted);font-size:13px;font-weight:600}
+td,th{padding:var(--cell-pad);border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+tr.picked{background:#e8f5f0}td:first-child,th:first-child{text-align:center}
+td:first-child{font-weight:700}td.yes{color:var(--good);font-weight:650}
+article{gap:12px;justify-content:start}
+#caption{display:grid}
+#caption span{grid-area:1/1}
+#caption [aria-hidden=true]{visibility:hidden}
+/* Reserve space for the optional fifth row without inserting a fake digit. */
+table:has(tbody tr:nth-child(4):last-child){margin-bottom:calc(1lh + 2 * var(--cell-pad) + 1px)}
+@container (max-width:430px){
+  table{--cell-pad:5px}table,th{font-size:12px}td,th{padding-inline:2px}
+}
+@media(max-width:540px){.ask{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<main>
+__HEADER__
+<h1>Check a digit</h1>
+<p>Pick a digit to check. In 99% → 99% mode, only readings below 99% go to the second machine.</p>
+<section class="summary">
+<div class="line"><h2>Recognition rule</h2><div class="tabs" id="modes" role="group" aria-label="Recognition rule"></div></div>
+__METRICS__
+<article>
+<div id="targets" role="group" class="ask" aria-label="Digit to check"></div>
+<div class="decision" aria-live="polite">
+<div><small id="question"></small><b id="verdict"></b></div>
+<div><small>Reading</small><b id="answer"></b></div>
+<div id="truthBox"><small>MNIST label</small><b id="truth"></b></div>
+</div>
+<p id="reason"></p>
+<table aria-label="Stroke ranking and independent detector scores">
+<thead><tr><th>Digit</th><th>Stroke score</th><th>28 × 28</th><th>56 × 56</th></tr></thead>
+<tbody id="evidence"></tbody>
+</table>
+<small id="note"></small>
+</article>
+</div></section>
+<footer><p>The first machine averages three stroke scores. The second machine checks the four leading digits. The same digit must be the only one with a Yes score of at least 99% at both sizes. Otherwise the result is Unknown.</p>
+<p>The larger view uses the same handwriting. A 99% model score can still be wrong. The totals count images, and accuracy excludes Unknowns.</p>
+<a href="../README.md">Experiment notes</a> · <a href="cascade.json">Stage results</a> · <a href="results.json">Earlier rules</a> · <a href="../unknown/Report.html">Original reader</a> · MNIST by Yann LeCun and Corinna Cortes, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
+</main>
+<script>
+__READER__
+__DETECTOR__
+const saved=unpack(data.saved);
+const rules={cascade:"99% → 99%",original:"Original",strict:"Strict",confirmed:"Confirmation",override:"Override"};
+const descriptions={
+  original:"Only the stroke readers decide, with a 99.9% cutoff.",
+  strict:"Strong agreement at both sizes can resolve a reading as low as 99.5%.",
+  confirmed:"A sole Yes for the leader at both sizes can resolve a reading as low as 95%.",
+  override:"A sole Yes at both sizes can replace an uncertain first choice. This can introduce mistakes."
+};
+let id=data.start,rule=data.mode,groups={},chosen=[],drawing=false,reading=null,target=+data.first[id];
+__ATLAS_READER__
+function stored(i){return [saved.subarray(i*20,i*20+10),saved.subarray(i*20+10,i*20+20)]}
+function readDrawing(pixels){
+  const result=read(pixels);
+  result.pixels=pixels;
+  return result;
+}
+function format(x){
+  if(x>.999999)return "&gt;99.9999%";
+  if(x<.000001)return "&lt;0.0001%";
+  return pct(x);
+}
+function display(){
+  if(!drawing){
+    reading=read(imageAt(id));
+    reading.det=stored(id);
+    ctx.drawImage(source,0,0);
+    $("index").value=id;
+    $("position").textContent=count(chosen.indexOf(id)+1)+" of "+count(chosen.length)+" in this group";
+  }
+  const {order,scores,flat,guess,best}=reading;
+  const cascade=rule==="cascade",direct=cascade&&best>=data.cutoff;
+  const skipped=direct||flat;
+  if(drawing&&!skipped&&!reading.det)reading.det=detect(reading.pixels);
+  const det=skipped?null:reading.det;
+  const decision=choose(reading,det,rule);
+  const verdict=checkDigit(reading,det,decision,target,rule);
+  const wrong=!drawing&&decision>=0&&decision!==+data.truth[id];
+  $("truth").textContent=data.truth[id];
+  $("question").textContent="Is this "+(target===8?"an ":"a ")+target+"?";
+  $("verdict").textContent=verdict;$("verdict").className=verdict==="Unknown"?"warm":verdict==="Yes"?"good":"";
+  $("answer").textContent=decision<0?"Unknown":decision;
+  $("answer").className=decision<0?"warm":wrong?"error":"good";
+  document.querySelectorAll("#targets button").forEach((el,i)=>el.setAttribute("aria-pressed",i===target));
+  const top=order.slice(0,4),extra=!top.includes(target);
+  let why;
+  if(flat)why="Draw a digit to start the check.";
+  else if(direct)why="Stage 1 accepted "+guess+" at "+pct(best)+". Stage 2 was skipped.";
+  else if(cascade){
+    const yes=det.map(view=>top.filter(d=>view[d]>=data.cutoff));
+    why="Stage 1 scored below 99%. ";
+    if(decision>=0)why+="Only "+decision+" reached 99% at both sizes in stage 2.";
+    else if(yes.some(v=>v.length>1))why+="Multiple digits reached 99% in at least one view.";
+    else if(yes.some(v=>!v.length))why+="No digit reached 99% in "+(yes.every(v=>!v.length)?"either view.":!yes[0].length?"the 28 × 28 view.":"the 56 × 56 view.");
+    else why+="The two sizes supported different digits.";
+  }
+  else if(decision<0&&verdict==="No")why=target+" is outside the top four, below 0.1% on strokes and rejected at both sizes. The full digit is still unknown.";
+  else if(decision<0){
+    if(rule==="original")why="The leading score falls below 99.9%.";
+    else if(rule!=="override"&&best<(rule==="strict" ? .995 : .95))why="The leading score falls below "+(rule==="strict"?"99.5%":"95%")+". The detectors cannot confirm a digit.";
+    else why="The four detectors do not agree strongly enough at both sizes.";
+  }
+  else if(best>=.999)why="The original stroke score clears 99.9%. No second check was needed.";
+  else if(decision!==guess)why="Only the "+decision+" detector voted Yes at both sizes. It overruled the stroke readers.";
+  else why="The "+guess+" detector confirms the leader at both sizes. The three other candidates are rejected.";
+  $("reason").textContent=why+(wrong?" This reading is wrong.":"");
+  $("reason").className=wrong?"bad":decision<0?"":"ok";
+  const rows=extra?[...top,target]:top;
+  $("evidence").innerHTML=rows.map(d=>'<tr class="'+(d===target?"picked":"")+'"><td>'+d+'</td><td>'+(flat?"—":format(scores[d]))+'</td>'+
+    (skipped?"<td>—</td><td>—</td>":det.map(view=>'<td class="'+(view[d]>=(cascade?data.cutoff:.5)?"yes":"")+'">'+format(view[d])+'</td>').join(""))+'</tr>').join("");
+  $("note").textContent=flat?"The drawing is centered before classification.":direct?"Stage 2 was skipped because the first machine answered.":extra?"The last row shows your chosen digit outside the top four.":"The two Yes scores are independent and need not sum to 100%.";
+}
+function selectGroup(){
+  chosen=groups[$("filter").value];
+  if(!chosen.includes(id))id=chosen[0];
+  display();
+}
+function refresh(){
+  document.querySelectorAll("#modes button").forEach(el=>el.setAttribute("aria-pressed",el.value===rule));
+  groups={all:[],added:[],unknown:[],accepted:[],wrong:[],forced:[],conflict:[]};
+  if(rule==="cascade")Object.assign(groups,{direct:[],referred:[],second:[]});
+  for(let i=0;i<data.truth.length;i++){
+    const ans=data.choices[rule][i],label=data.truth[i];
+    groups.all.push(i);
+    if(rule==="cascade"){
+      if(data.forwarded[i]==="1"){
+        groups.referred.push(i);
+        if(ans!=="-")groups.second.push(i);
+      }else groups.direct.push(i);
+    }
+    if(ans==="-")groups.unknown.push(i);
+    else{
+      groups.accepted.push(i);
+      if(ans!==label)groups.wrong.push(i);
+      if(data.choices.original[i]==="-")groups.added.push(i);
+    }
+    if(data.first[i]!==label)groups.forced.push(i);
+    if(data.choices.confirmed[i]!=="-"&&data.choices.confirmed[i]!==label)groups.conflict.push(i);
+  }
+  const n=groups.all.length,w=groups.wrong.length,a=groups.accepted.length,u=n-a;
+  $("right").textContent=count(a-w);
+  $("wrong").textContent=count(w);$("wrong").className=w?"error":"";
+  $("unknown").textContent=count(u);
+  $("accuracy").textContent=a?(w?((a-w)*100/a).toFixed(3)+"%":"100%"):"—";
+  $("coverage").textContent=pct(a/n);
+  for(const item of $("caption").children)item.setAttribute("aria-hidden",item.dataset.rule!==rule);
+  document.querySelectorAll(".bar i").forEach((el,i)=>el.style.width=100*[a-w,w,u][i]/n+"%");
+  const names={all:"All test digits",added:"Added vs. Original",unknown:"Unknown",accepted:"Answered",wrong:"Wrong answers",forced:"Wrong if forced",conflict:"Confirmation errors",direct:"Stage 1 answered",referred:"Sent to stage 2",second:"Stage 2 answered"};
+  const keep=$("filter").value;
+  $("filter").replaceChildren();
+  for(const [k,v] of Object.entries(groups)){
+    const opt=new Option(names[k]+" ("+count(v.length)+")",k);
+    opt.disabled=!v.length;
+    $("filter").add(opt);
+  }
+  $("filter").value=groups[keep]?.length?keep:"all";
+  selectGroup();
+}
+// Lay out the five captions in the same grid cell. Changing rules then
+// keeps the tallest caption's space, including when it wraps on mobile.
+const referred=Array.from(data.forwarded).filter(flag=>flag==="1").length;
+const unknownCount=mode=>Array.from(data.choices[mode]).filter(answer=>answer==="-").length;
+const originalUnknown=unknownCount("original");
+for(const [k,v] of Object.entries(rules)){
+  const held=unknownCount(k);
+  const caption=document.createElement("span");
+  caption.dataset.rule=k;
+  caption.textContent=k==="cascade"?
+    "Stage 1 answered "+count(data.truth.length-referred)+" and forwarded "+count(referred)+". Stage 2 answered "+count(referred-held)+" and left "+count(held)+" Unknown.":
+    descriptions[k]+" "+count(originalUnknown-held)+" extra readings.";
+  $("caption").append(caption);
+  const btn=document.createElement("button");
+  btn.value=k;btn.textContent=v;
+  btn.onclick=()=>{rule=k;refresh()};
+  $("modes").append(btn);
+}
+for(let i=0;i<10;i++){
+  const btn=document.createElement("button");
+  btn.textContent=i;btn.onclick=()=>{target=i;display()};
+  $("targets").append(btn);
+}
+__PAD__
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+{
+  "selection": "3d452345c5e2259616696f4fc297d97a2710316195a563bf65c8d30266678887",
+  "predictions": "52bfaea0746d6ef8cd34d825840a1dae4f01078f30042f4ecda1a5750cc940fb",
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "count": 10000,
+  "methods": {
+    "strokes": {
+      "parameters": 235530,
+      "selected": "strokes-185.pt",
+      "selected_correct": 9947,
+      "validation": [
+        9950,
+        9945,
+        9952
+      ],
+      "correct": [
+        9936,
+        9947,
+        9947
+      ],
+      "mean_pct": 99.43333333333334
+    },
+    "tiles": {
+      "parameters": 59402,
+      "selected": "tiles-184.pt",
+      "selected_correct": 9903,
+      "validation": [
+        9893,
+        9897,
+        9893
+      ],
+      "correct": [
+        9894,
+        9903,
+        9908
+      ],
+      "mean_pct": 99.01666666666667
+    },
+    "overlap": {
+      "parameters": 133130,
+      "selected": "overlap-184.pt",
+      "selected_correct": 9897,
+      "validation": [
+        9917,
+        9918,
+        9914
+      ],
+      "correct": [
+        9908,
+        9897,
+        9913
+      ],
+      "mean_pct": 99.06
+    },
+    "cnn": {
+      "parameters": 1886,
+      "selected": "cnn-183.pt",
+      "selected_correct": 9896,
+      "validation": [
+        9876,
+        9855,
+        9863
+      ],
+      "correct": [
+        9896,
+        9862,
+        9880
+      ],
+      "mean_pct": 98.79333333333334
+    }
+  },
+  "strokes_vs": {
+    "tiles": {
+      "fixed": [
+        60,
+        59,
+        54
+      ],
+      "lost": [
+        18,
+        15,
+        15
+      ],
+      "change_pp": 0.4166666666666667,
+      "paired_95_pp": [
+        0.27999999999999997,
+        0.56
+      ]
+    },
+    "overlap": {
+      "fixed": [
+        43,
+        60,
+        50
+      ],
+      "lost": [
+        15,
+        10,
+        16
+      ],
+      "change_pp": 0.37333333333333335,
+      "paired_95_pp": [
+        0.24333333333333335,
+        0.5066666666666667
+      ]
+    },
+    "cnn": {
+      "fixed": [
+        70,
+        107,
+        96
+      ],
+      "lost": [
+        30,
+        22,
+        29
+      ],
+      "change_pp": 0.64,
+      "paired_95_pp": [
+        0.4766666666666667,
+        0.8066666666666666
+      ]
+    }
+  },
+  "shortlist": {
+    "source": "02298fc3690753d866198d4b44d14a489037f832927d86f0fc31de5529105d79",
+    "correct": 9611,
+    "outside": 328,
+    "methods": {
+      "strokes": {
+        "recovered_outside": 309,
+        "fixed": 356,
+        "lost": 20
+      },
+      "tiles": {
+        "recovered_outside": 293,
+        "fixed": 327,
+        "lost": 35
+      },
+      "overlap": {
+        "recovered_outside": 291,
+        "fixed": 323,
+        "lost": 37
+      },
+      "cnn": {
+        "recovered_outside": 290,
+        "fixed": 333,
+        "lost": 48
+      }
+    }
+  }
+}

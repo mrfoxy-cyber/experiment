@@ -1,0 +1,61 @@
+{
+  "rows": {
+    "original": {
+      "correct": 8838,
+      "wrong": 0,
+      "unknown": 1162,
+      "answered": 8838,
+      "coverage": 88.38,
+      "accuracy": 100.0,
+      "added": 0,
+      "added_wrong": 0,
+      "fixed": 0,
+      "spoiled": 0
+    },
+    "override": {
+      "correct": 9477,
+      "wrong": 28,
+      "unknown": 495,
+      "answered": 9505,
+      "coverage": 95.05,
+      "accuracy": 99.70541820094687,
+      "added": 667,
+      "added_wrong": 28,
+      "fixed": 5,
+      "spoiled": 19
+    },
+    "confirmed": {
+      "correct": 9413,
+      "wrong": 2,
+      "unknown": 585,
+      "answered": 9415,
+      "coverage": 94.15,
+      "accuracy": 99.97875730217737,
+      "added": 577,
+      "added_wrong": 2,
+      "fixed": 0,
+      "spoiled": 0
+    },
+    "strict": {
+      "correct": 9129,
+      "wrong": 0,
+      "unknown": 871,
+      "answered": 9129,
+      "coverage": 91.29,
+      "accuracy": 100.0,
+      "added": 291,
+      "added_wrong": 0,
+      "fixed": 0,
+      "spoiled": 0
+    }
+  },
+  "ranks": [
+    9945,
+    49,
+    5,
+    1
+  ],
+  "selected": "confirmed",
+  "validation": "a9e9cade04097baac9e4207610af87e0d994408b675054eee887865d1ea4a57e",
+  "predictions": "d042218d05afe3a91d27e5882914193431bd3cf7da19f8c307287e702266088c"
+}

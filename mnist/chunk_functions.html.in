@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predict the next chunk · Digit Lab</title>
+<style>
+:root{--ink:#172a38;--text:#556575;--rule:#d8e1e3;--green:#00695b;--mint:#e2f5ee;--warm:#a0481e;--dark:#102334}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f3f6f6;font:15px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,94%);margin:32px auto}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(29px,4vw,40px);line-height:1.16;letter-spacing:-1.3px;font-weight:650}
+h2{font-size:20px;letter-spacing:-.4px;font-weight:650}h3{font-size:16px;font-weight:650}
+p,small,figcaption{color:var(--text)}p{max-width:80ch}a{color:var(--green)}
+button,select,input{font:inherit;color:inherit;font-weight:600;background:white;border-radius:8px;padding:7px 12px;border:1px solid #c8d3d7;cursor:pointer}
+button:hover,select:hover{background:#edf5f2}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #168a80;outline-offset:3px}
+section{margin-top:20px;border:1px solid var(--rule);border-radius:16px;background:white;overflow:hidden}
+header,.spread,.controls,.brand,.flow,.legend{display:flex;align-items:center;gap:12px}
+header,.spread{justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:8px}.brand{font-weight:700;letter-spacing:1.7px;font-size:12px;color:var(--green);margin-bottom:10px}
+.brand svg{height:21px;width:21px}.brand span{color:var(--text);font-weight:500;letter-spacing:1px;border-left:1px solid #bbc9ce;padding-left:12px}
+.controls{gap:6px;flex-wrap:wrap;font-size:14px}.controls label{color:var(--text);margin-right:4px}#imageId{width:80px;text-align:center;padding:7px 4px;cursor:text}
+#random{margin-left:5px}.action{background:var(--green);color:white;border-color:var(--green);min-width:139px}.action:hover{background:#095448}
+.lab{display:grid;grid-template-columns:30% 1fr}
+aside,.workspace,.detail,.benchmark{padding:24px;min-width:0}
+aside{background:#fafcfc;border-right:1px solid var(--rule)}
+#digit{width:100%;display:block;aspect-ratio:1;border-radius:9px;cursor:crosshair;margin:16px 0 12px}
+.legend{gap:18px;font-size:13px;font-weight:600}.legend span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:#179984}
+.legend span+span:before{background:#ec9a48}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0 10px}
+.choice label{font-size:13px;color:var(--text)}select{display:block;width:100%;margin-top:4px;color:var(--ink)}
+aside p,.detail p,.benchmark p,.hint{font-size:14px}.hint{margin-top:5px}
+.flow{margin:17px auto 0;justify-content:space-between;gap:10px;max-width:650px}
+.flow figure{width:20%;max-width:123px;position:relative;text-align:center}.flow canvas,.candidate canvas{width:100%;display:block;border-radius:7px}
+.flow span{font-size:23px;color:#85949b}.flow figcaption{font-size:14px;font-weight:600;margin-top:6px;line-height:1.2}
+.flow .mix figcaption{color:var(--green)}.flow .actual figcaption{color:var(--warm)}
+#outcome{font-size:13px;text-align:center;min-height:20px;margin-top:11px}
+.divider{height:1px;background:var(--rule);margin:16px 0}
+#candidates{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
+.candidate{padding:9px;min-width:0;text-align:left;background:#fff;border-radius:10px}
+.candidate[aria-pressed=true]{border-color:var(--green);background:#f2fbf8;box-shadow:0 0 0 1px var(--green)}
+.candidate strong{font-weight:650;font-size:14px;display:block;margin-bottom:8px}
+.candidate b{font-size:15px;display:block;margin:6px 0 3px;color:var(--green)}
+.track{background:#e2e8e8;display:block;height:5px;border-radius:4px;overflow:hidden}.track i{display:block;background:#149580;height:100%}
+.candidate small{display:block;font-weight:500;font-size:12px;margin-top:5px;line-height:1.4}
+.detail h2 span{color:var(--green)}.detail>.spread{margin-bottom:5px}
+#formula{display:block;margin:16px 0;font:15px/1.65 Consolas,monospace;overflow-wrap:anywhere}
+.scroll{overflow:auto}table{border-collapse:separate;border-spacing:3px;font-size:13px;width:100%;white-space:nowrap}
+td,th{padding:5px;text-align:right;border-radius:3px;font-weight:500}
+th{font-weight:600;color:#445868}th:first-child{text-align:left}
+thead tr:first-child th{text-align:center;background:#f1f5f6}
+td:last-child{font-weight:650;background:var(--mint);color:var(--green)}
+#matrix{min-width:864px;font-family:Consolas,monospace}#matrix thead{font-family:inherit}
+#matrix tr:last-child th{color:var(--green)}#matrix tbody tr:hover{outline:1px solid var(--green)}
+#matrix th:first-child{position:sticky;left:0;background:#fff}
+#summary{margin-top:10px}#summary td{background:#f3f6f7;padding:8px 14px;text-align:right}
+#summary th{padding:8px 14px}#summary tr:last-child td,#summary tr:last-child th{background:var(--mint);color:var(--green);font-weight:650}
+#summary thead tr th:not(:first-child){text-align:right}#summary th:first-child{text-align:left}
+#summary td:last-child{color:inherit;font-weight:inherit}
+footer{padding:20px 4px;color:var(--text);font-size:13px}
+@media(max-width:940px){.workspace,aside,.detail,.benchmark{padding:16px}.lab{grid-template-columns:29% 1fr}.candidate{padding:6px}.candidate strong{font-size:13px}#candidates{gap:6px}.flow{gap:6px}.flow figcaption{font-size:13px}}
+@media(max-width:760px){.lab{display:block}aside{border:0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(120px,40%) 1fr;align-items:center;gap:0 15px}aside h2{grid-column:1/-1;margin-bottom:10px}#digit{margin:0}.legend{gap:8px}.choice{gap:7px;margin:10px 0}.choice select{padding:6px}.choice label{font-size:12px}aside p{font-size:12px}main{margin:18px auto}.workspace h2{font-size:18px}.action{min-width:0;font-size:14px}#formula{font-size:13px}.flow span{font-size:17px}}
+@media(max-width:540px){#candidates{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.candidate{flex-basis:calc(33.33% - 6px)}.flow{gap:4px}.flow figure{width:21%}.flow figcaption{font-size:12px}.choice{grid-template-columns:1fr}.choice label{display:flex;justify-content:space-between;align-items:center}.choice select{width:62px;margin:0}aside p{display:none}.spread{gap:7px}.workspace,aside,.detail,.benchmark{padding:13px}.controls button{padding:7px 9px}.legend{font-size:12px;flex-wrap:wrap}.hint{font-size:13px}.brand{font-size:11px}.workspace h2{font-size:17px}}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><svg viewBox="0 0 21 21" fill="currentColor" aria-hidden="true"><rect width="9" height="9" rx="2"/><rect x="12" width="9" height="9" rx="2"/><rect y="12" width="9" height="9" rx="2"/><rect x="12" y="12" width="9" height="9" rx="2" fill="#ec9a48"/></svg>DIGIT LAB <span>MNIST</span></div>
+<header><h1>Predict the next chunk</h1>
+<div class="controls"><label for="imageId">Test image</label><button id="prev" aria-label="Previous image">←</button><input id="imageId" type="number" min="0" max="9999" value="6"><button id="next" aria-label="Next image">→</button><button id="random">Random</button></div></header>
+<p>Five neurons each predict a whole surface from two neighboring chunks. Reveal the target to see which prediction came closest.</p>
+<section class="lab">
+<aside>
+<h2>Handwriting</h2>
+<canvas id="digit" width="560" height="560" role="img" aria-label="Handwriting with two input chunks and one target highlighted"></canvas>
+<div>
+<div class="legend"><span>Inputs</span><span>Target</span></div>
+<div class="choice">
+<label>Row<select id="row"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+<label>Target column<select id="col"><option selected>3</option><option>4</option></select></label>
+</div>
+<p>Pick a target in column 3 or 4. Only the two chunks directly to its left reach the neurons.</p>
+</div></aside>
+<div class="workspace">
+<div class="spread"><h2>Fitted surfaces</h2><button class="action" id="reveal">Reveal target</button></div>
+<div class="flow">
+<figure><canvas id="a"></canvas><figcaption>Previous</figcaption></figure>
+<figure><canvas id="b"></canvas><figcaption>Current</figcaption></figure>
+<span aria-hidden="true">→</span>
+<figure class="mix"><canvas id="mean"></canvas><figcaption>Weighted mean</figcaption></figure>
+<figure class="actual"><canvas id="target"></canvas><figcaption>Actual fit</figcaption></figure>
+</div>
+<p id="outcome" aria-live="polite"></p>
+<div class="divider"></div>
+<h3>Five possible continuations</h3>
+<p class="hint">Select a neuron to inspect its weights below. Percentages show its share before the reveal.</p>
+<div id="candidates"></div>
+<p id="after" class="hint" hidden>Error is the integrated squared difference from the actual fit. “After” shows each neuron’s share of responsibility once the target is known.</p>
+</div></section>
+<section class="detail">
+<div class="spread"><h2>Inside <span id="neuron"></span></h2>
+<div class="controls"><label for="mode">Show</label><select id="mode" style="width:auto;margin:0"><option value="weights">Weights</option><option value="contrib">Weights × inputs</option></select></div></div>
+<p id="explain"></p>
+<code id="formula"></code>
+<div class="scroll"><table id="matrix" aria-label="Selected neuron's weights and outputs"></table></div>
+<p class="hint">Green cells are positive and orange cells are negative. The first six rows give the coefficients above. Softmax converts the five scores in the last row into probabilities.</p>
+</section>
+<section class="benchmark">
+<h2>How well did it predict?</h2>
+<p id="metric"></p>
+<div class="scroll"><table id="summary"></table></div>
+<p class="hint" id="density"></p>
+</section>
+<footer>MNIST by Yann LeCun and Corinna Cortes · Images and derived surfaces under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · <a href="../../CHUNK_FUNCTIONS.md">Experiment notes</a> · <a href="weights.json">Model weights</a></footer>
+</main>
+<script>
+"use strict";
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const mv=(m,x)=>m.map(r=>dot(r,x));
+const softmax=z=>{const m=Math.max(...z),u=z.map(v=>Math.exp(v-m)),s=u.reduce((a,b)=>a+b);return u.map(v=>v/s)};
+const pct=p=>p>0 && p<.0005?"<0.1%":(100*p).toFixed(1)+"%";
+const maxIndex=a=>a.indexOf(Math.max(...a));
+const clamp=v=>Math.min(1,Math.max(0,v));
+const terms=["1","x","y","x²","xy","y²"];
+const atlas=new Image(), tile=document.createElement("canvas");
+tile.width=tile.height=28;
+const ctx=tile.getContext("2d",{willReadFrequently:true});
+let visible=false, inspected=0, state, raw;
+function readPatch(col,row){
+  const values=[];
+  for(let y=0;y<7;y++) for(let x=0;x<7;x++) values.push(raw[4*((row*7+y)*28+col*7+x)]/255);
+  return mv(data.fit,values);
+}
+function forecast(a,b){
+  const input=[...a,...b,1];
+  const outputs=data.model.tables.map(w=>mv(w,input)), shapes=outputs.map(o=>o.slice(0,6));
+  const scores=outputs.map(o=>o[6]),prob=softmax(scores);
+  const mean=terms.map((_,j)=>dot(prob,shapes.map(f=>f[j])));
+  return {a,b,input,outputs,shapes,scores,prob,mean};
+}
+function error(f,g){
+  const delta=f.map((v,i)=>v-g[i]);
+  return Math.max(0,dot(delta,mv(data.gram,delta)));
+}
+function observe(s,target){
+  const errors=s.shapes.map(f=>error(f,target));
+  const post=softmax(s.scores.map((v,i)=>v-errors[i]/(2*data.model.sigma**2)));
+  return {errors,post,target};
+}
+function surface(canvas,coeff,tint="neutral"){
+  const n=144;canvas.width=canvas.height=n;
+  const g=canvas.getContext("2d"),im=g.createImageData(n,n);
+  const end=tint==="green"?[114,246,203]:tint==="gold"?[255,202,130]:[241,250,255];
+  if(!coeff){
+    g.fillStyle="#faf2e7";g.fillRect(0,0,n,n);g.fillStyle="#9f501d";
+    g.textAlign="center";g.font="600 50px Segoe UI";g.fillText("?",n/2,n/2+17);
+    return;
+  }
+  const [a,b,c,d,e,f]=coeff;
+  for(let j=0;j<n;j++) for(let i=0;i<n;i++){
+    const x=(i+.5)/n,y=(j+.5)/n,v=clamp(a+b*x+c*y+d*x*x+e*x*y+f*y*y),k=(j*n+i)*4;
+    im.data[k]=16+(end[0]-16)*v;im.data[k+1]=35+(end[1]-35)*v;
+    im.data[k+2]=52+(end[2]-52)*v;im.data[k+3]=255;
+  }
+  g.putImageData(im,0,0);
+}
+function drawDigit(row,col){
+  const g=$("digit").getContext("2d"),n=140;
+  g.fillStyle="#102334";g.fillRect(0,0,560,560);
+  for(let j=0;j<28;j++) for(let i=0;i<28;i++){
+    const v=raw[4*(j*28+i)]/255;
+    g.fillStyle="rgba(251,253,255,"+v+")";g.fillRect(20*i,20*j,20,20);
+  }
+  for(let i=1;i<4;i++){g.fillStyle="#ffffff38";g.fillRect(i*n-1,0,2,560);g.fillRect(0,i*n-1,560,2)}
+  const x=col*n,y=row*n;
+  g.fillStyle="#38d4ae30";g.fillRect(x-2*n,y,2*n,n);
+  g.lineWidth=5;g.strokeStyle="#56d7b6";g.strokeRect(x-2*n+3,y+3,2*n-6,n-6);
+  g.fillStyle=visible?"#ffae4930":"#483829";g.fillRect(x,y,n,n);
+  g.strokeStyle="#ffb466";g.strokeRect(x+3,y+3,n-6,n-6);
+  if(!visible){g.fillStyle="#ffd6a9";g.font="600 60px Segoe UI";g.textAlign="center";g.fillText("?",x+70,y+89)}
+}
+function inspect(i){
+  inspected=i;
+  document.querySelectorAll(".candidate").forEach((el,k)=>el.setAttribute("aria-pressed",i===k));
+  $("neuron").textContent="neuron "+(i+1);
+  const weight=$("mode").value==="weights",out=state.outputs[i];
+  $("explain").textContent=weight?"Each output uses six weights for the previous chunk, six for the current chunk and one bias. The neuron has 91 learned values.":"Each cell shows one contribution to the output. Add across a row, including its bias, to get the value on the right. Values are rounded.";
+  $("formula").textContent="f(x, y) = "+out.slice(0,6).map((v,j)=>(v<0?"− ":j?" + ":"")+Math.abs(v).toFixed(3)+(j?" "+terms[j]:"")).join(" ").replaceAll("  + "," + ");
+  const columns=[...terms,...terms,"Bias","Output"];
+  let html='<thead><tr><th></th><th colspan="6">Previous chunk</th><th colspan="6">Current chunk</th><th colspan="2">Result</th></tr><tr><th>Term</th>'+columns.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead><tbody>";
+  const cell=v=>{
+    const tint=v<0?"220,104,39":"0,157,120";
+    return `<td style="background:rgba(${tint},${.025+.32*Math.tanh(Math.abs(v))})" title="${v}">${v.toFixed(3)}</td>`;
+  };
+  if(!weight)html+="<tr><th>Input</th>"+state.input.map(cell).join("")+"<td></td></tr>";
+  data.model.tables[i].forEach((row,k)=>{
+    html+="<tr><th>"+(terms[k]||"Score")+"</th>"+row.map((v,j)=>cell(weight?v:v*state.input[j])).join("")+"<td>"+out[k].toFixed(3)+"</td></tr>";
+  });
+  $("matrix").innerHTML=html+"</tbody>";
+}
+function display(){
+  const row=+$("row").value-1,col=+$("col").value-1;
+  drawDigit(row,col);
+  surface($("a"),state.a);surface($("b"),state.b);
+  surface($("mean"),state.mean,"green");
+  const actual=visible?observe(state,readPatch(col,row)):null;
+  surface($("target"),actual?.target,"gold");
+  $("reveal").textContent=visible?"Hide target":"Reveal target";
+  $("reveal").setAttribute("aria-pressed",visible);
+  $("outcome").textContent=visible?
+    `Neuron ${actual.errors.indexOf(Math.min(...actual.errors))+1} came closest. Weighted mean error = ${error(state.mean,actual.target).toFixed(4)}.`:
+    "The weighted mean combines all five surfaces using their probabilities.";
+  $("candidates").replaceChildren();
+  state.prob.forEach((p,i)=>{
+    const el=document.createElement("button");
+    el.className="candidate";
+    el.innerHTML=`<strong>Neuron ${i+1}</strong><canvas></canvas><b>${pct(p)}</b><span class="track"><i style="width:${100*p}%"></i></span>`;
+    surface(el.querySelector("canvas"),state.shapes[i]);
+    if(actual) el.insertAdjacentHTML("beforeend",`<small>Error ${actual.errors[i].toFixed(4)}<br>After ${pct(actual.post[i])}</small>`);
+    el.onclick=()=>inspect(i);$("candidates").append(el);
+  });
+  inspect(inspected);
+  $("after").hidden=!visible;
+}
+function update(){
+  const id=Math.max(0,Math.min(9999,Math.trunc(+$("imageId").value)));
+  $("imageId").value=id;
+  ctx.drawImage(atlas,(id%100)*28,Math.floor(id/100)*28,28,28,0,0,28,28);
+  raw=ctx.getImageData(0,0,28,28).data;
+  const row=+$("row").value-1,col=+$("col").value-1;
+  state=forecast(readPatch(col-2,row),readPatch(col-1,row));
+  inspected=maxIndex(state.prob);visible=false;display();
+}
+function summary(){
+  const r=data.scores;
+  $("metric").textContent=`Seed ${r.seed} made ${r.all.count.toLocaleString("en-US")} predictions on 10,000 test digits. Lower is better. Each score is the square root of the average integrated squared error.`;
+  $("summary").innerHTML=`<thead><tr><th>Prediction</th><th>All targets</th><th>With ink (${r.ink.count.toLocaleString("en-US")})</th></tr></thead><tbody>`+
+    [["copy","Copy the current chunk"],["single","Single affine predictor"],["uniform","Equal weights"],["top","Most probable neuron"],["mixture","Probability-weighted mean"]].map(([key,title])=>
+    `<tr><th>${title}</th><td>${r.all.rmse[key].toFixed(4)}</td><td>${r.ink.rmse[key].toFixed(4)}</td></tr>`).join("")+"</tbody>";
+  $("density").textContent=`Using the learned probabilities lowered average negative log likelihood from ${r.all.uniform_nll.toFixed(3)} to ${r.all.nll.toFixed(3)} nats per target compared with equal weights. Both evaluations used the same five surfaces. The experiment measures chunk prediction.`;
+}
+atlas.onload=()=>{
+  $("prev").onclick=()=>{$("imageId").value=(+$("imageId").value+9999)%10000;update()};
+  $("next").onclick=()=>{$("imageId").value=(+$("imageId").value+1)%10000;update()};
+  $("random").onclick=()=>{$("imageId").value=Math.floor(Math.random()*10000);update()};
+  for(const id of ["row","col","imageId"]) $(id).onchange=update;
+  $("mode").onchange=()=>inspect(inspected);
+  $("reveal").onclick=()=>{visible=!visible;display()};
+  $("digit").onclick=e=>{
+    const r=e.currentTarget.getBoundingClientRect();
+    const col=Math.floor((e.clientX-r.left)*4/r.width)+1;
+    if(col<3)return;
+    $("col").value=col;$("row").value=Math.floor((e.clientY-r.top)*4/r.height)+1;update();
+  };
+  summary();update();
+};
+atlas.src="data:image/png;base64,__DIGITS__";
+</script>
+</body>
+</html>

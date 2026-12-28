@@ -1,0 +1,22 @@
+{
+  "methods": [
+    "strokes",
+    "tiles",
+    "overlap",
+    "cnn"
+  ],
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "epochs": 48,
+  "batch": 500,
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split": 2026,
+  "code": [
+    "67409aedccd9d2dbad7fc60b75a9955d3a1cc1c0861e72c5bef4efafe31d84b3",
+    "333ac6643ca90ae658fb8c66803904619703b9965db83cc1bfc05a92c0c3795d",
+    "c63c4aa6923aed4c55926dfad3a896e45b85757ad54e5773c7f8e676e4db87f9"
+  ]
+}

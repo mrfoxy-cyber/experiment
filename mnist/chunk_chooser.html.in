@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choosing between two digits · Digit Lab</title>
+<style>
+:root{--ink:#172a38;--text:#536575;--rule:#d8e1e3;--green:#00695b;--mint:#e2f5ee;--warm:#a0481e;--dark:#102334}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f3f6f6;font:15px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,94%);margin:32px auto}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(28px,4vw,39px);line-height:1.16;letter-spacing:-1.3px;font-weight:650}
+h2{font-size:20px;letter-spacing:-.4px;font-weight:650}h3{font-size:16px;font-weight:650}
+p,small,figcaption{color:var(--text)}p{max-width:83ch}a{color:var(--green)}
+button,select,input{font:inherit;color:inherit;font-weight:600;background:white;border-radius:8px;padding:7px 12px;border:1px solid #c8d3d7;cursor:pointer;min-width:0}
+button:hover,select:hover{background:#edf5f2}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #168a80;outline-offset:3px}
+section{margin-top:20px;border:1px solid var(--rule);border-radius:16px;background:white;overflow:hidden}
+header,.spread,.controls,.brand,.legend,.settings,.step,.metrics{display:flex;align-items:center;gap:12px}
+header,.spread{justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:8px}.brand{font-weight:700;letter-spacing:1.7px;font-size:12px;color:var(--green);margin-bottom:10px}
+.brand svg{height:21px;width:21px}.brand span{color:var(--text);font-weight:500;letter-spacing:1px;border-left:1px solid #bbc9ce;padding-left:12px}
+.settings{padding:17px 24px;flex-wrap:wrap;gap:15px 28px}.settings label{font-size:14px;color:var(--text)}.settings select{margin-left:7px;color:var(--ink)}
+.metrics{margin-left:auto;gap:28px}.metrics div{display:grid}.metrics b{font-size:23px;line-height:1.2;color:var(--green)}.metrics small{font-size:12px}
+.controls{gap:6px;flex-wrap:wrap;font-size:14px;justify-content:center}.controls button{padding:6px 11px}.controls label{color:var(--text)}#imageId{width:74px;text-align:center;padding:6px 4px;cursor:text}
+.active,.active:hover{background:var(--green);color:white;border-color:var(--green)}
+.lab{display:grid;grid-template-columns:31% 1fr}
+aside,.workspace,.detail{padding:24px;min-width:0}
+aside{background:#fafcfc;border-right:1px solid var(--rule)}
+#digit{width:100%;display:block;aspect-ratio:1;border-radius:9px;margin:16px 0 12px;touch-action:none;cursor:crosshair}
+.legend{gap:14px;font-size:13px;font-weight:600;margin-bottom:12px}.legend span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:#179984}
+.legend span+span:before{background:#ec9a48}
+.hint,aside p{font-size:14px;margin-top:8px}
+#examples select{width:100%;margin-top:10px;font-size:14px}
+#freehand button{width:100%;margin-top:6px}
+#result{color:var(--green);font-weight:650;background:var(--mint);padding:4px 10px;border-radius:7px;font-size:14px}
+#result.wrong{color:#8f3910;background:#fff0df}
+.step{font-weight:600;margin:16px 0 4px;font-size:14px}
+.step input{flex:1;accent-color:var(--green);padding:0}
+.scroll{overflow:auto}table{border-collapse:separate;border-spacing:3px;font-size:14px;width:100%;white-space:nowrap;margin-top:14px}
+td,th{padding:5px;text-align:center;border-radius:3px;font-weight:500}th{font-weight:650;color:#445868}
+table button{width:100%;border:0;border-radius:4px;padding:8px 6px;font-weight:500}
+table button:hover{outline:2px solid #075b53}table button[aria-pressed=true]{outline:2px solid #122531}
+th:first-child{text-align:left;position:sticky;left:0;background:white;z-index:1}
+#compare tr.selected td,#compare tr.selected th{background:var(--mint);color:var(--green);font-weight:650}
+#compare td,#compare th{padding:7px 12px;text-align:right}#compare th:first-child{text-align:left}
+#compare td{background:#f3f6f7}
+footer{padding:20px 4px;color:var(--text);font-size:13px}
+@media(max-width:970px){aside,.workspace,.detail,.settings{padding:16px}.settings{gap:12px}.settings label{display:grid;gap:4px}.settings select{margin-left:0}.metrics{gap:14px}.controls button{padding:6px}.controls{gap:4px}.legend{gap:8px}}
+@media(max-width:800px){.lab{display:block}aside{border:0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(135px,41%) 1fr;align-items:center;gap:0 15px}aside>.spread{grid-column:1/-1;margin-bottom:12px}#digit{margin:0}.legend{gap:8px}.controls label{display:none}.settings{justify-content:space-between}.metrics{margin-left:0;gap:24px}main{margin:18px auto}.workspace h2{font-size:18px}}
+@media(max-width:560px){.settings{display:grid;grid-template-columns:1fr 1fr}.settings label{font-size:12px;min-width:0}.settings select{padding:7px 4px;width:100%}.metrics{grid-column:1/-1;justify-content:space-between}.metrics b{font-size:21px}.workspace,aside,.detail,.settings{padding:13px}.step{gap:4px}.step input{max-width:44%}.hint,aside p{font-size:13px}.legend{font-size:12px;flex-wrap:wrap}.legend span:before{width:8px;height:8px}.controls button{padding:5px 7px}.controls #imageId{width:57px}.brand{font-size:11px}aside{gap:0 8px}.workspace .spread{gap:5px}}
+.metrics{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.metrics div{padding:0 12px;border-left:1px solid var(--rule)}
+.metrics div:first-child{border:0}.metrics small{font-size:14px}.metrics b{font-size:28px;letter-spacing:-.6px}
+.metrics div:first-child b,.metrics div:last-child b{color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:17px 0}
+.pick{border:1px solid var(--rule);border-radius:11px;padding:12px 16px;display:flex;align-items:center;gap:17px;background:#fafcfc}
+.pick.chosen{border-color:var(--green);box-shadow:0 0 0 1px var(--green);background:var(--mint);color:var(--green)}
+.pick b{font-size:54px;font-weight:600;line-height:1.15}.pick small,.pick strong{display:block}
+.pick small{font-size:13px}.workspace h3{margin-top:16px}
+#stepTwo{border-top:1px solid var(--rule);margin-top:20px;padding-top:17px}
+#stepTwo h2{color:var(--green)}
+#contributions{padding:10px 0 0}
+.part{display:grid;grid-template-columns:125px 1fr 120px;gap:12px;align-items:center;padding:8px 0;font-size:14px}
+.part:last-child{font-weight:650;border-top:1px solid var(--rule);margin-top:6px;padding-top:13px}
+.part span:last-child{text-align:right}
+.track{height:13px;position:relative;background:#eff3f5;border-radius:4px}
+.track:after{content:"";position:absolute;left:50%;width:1px;top:-3px;bottom:-3px;background:#85949b}
+.track i{position:absolute;height:100%;background:#167388;border-radius:3px}
+.track i.right{background:#a94f22}
+#direction th,#direction td{padding:6px 11px;text-align:right}#direction th:first-child{text-align:left}
+#direction td{background:#f3f6f7}#direction td.high{background:#ddf0eb;color:#075c50}
+#source{min-height:44px}
+#events{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+#events button{text-align:left;font-size:14px;font-weight:500;line-height:1.4;padding:12px}
+#events button b{display:block;font-size:25px}#events button:first-child b{color:var(--green)}
+#events button:nth-child(2) b{color:#a3481c}
+#events button.pressed{background:#e5f4f1;border-color:var(--green)}
+#compare tfoot td{font-weight:700;color:var(--green)}
+@media(max-width:970px){.pick{padding:9px;gap:9px}.pick b{font-size:45px}.part{grid-template-columns:121px 1fr 110px}}
+@media(max-width:640px){.metrics,#events{grid-template-columns:1fr 1fr}.metrics b{font-size:22px}.metrics div:nth-child(3){border:0}.metrics small{font-size:12px}.pick{display:block;text-align:center}.pick small{font-size:12px}.part{grid-template-columns:98px 1fr 95px;font-size:12px;gap:6px}.pick strong{font-size:14px}.pair{gap:9px}#events button{font-size:13px}#direction td,#direction th{padding:5px}}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><svg viewBox="0 0 21 21" fill="currentColor" aria-hidden="true"><rect width="9" height="9" rx="2"/><rect x="12" width="9" height="9" rx="2"/><rect y="12" width="9" height="9" rx="2"/><rect x="12" y="12" width="9" height="9" rx="2" fill="#ec9a48"/></svg>DIGIT LAB <span>MNIST</span></div>
+<header><h1>Choosing between two digits</h1></header>
+<p>The four-corner networks pick two candidates. A second network compares them using the fitted handwriting and the differences in their chunk scores.</p>
+<section class="settings"><div class="metrics">
+<div><small>First choice</small><b id="before"></b></div>
+<div><small>With the chooser</small><b id="after"></b></div>
+<div><small>Gain on 10,000 digits</small><b id="gain"></b></div>
+<div><small>Two-choice ceiling</small><b id="limit"></b></div></div></section>
+<section class="lab" id="explorer">
+<aside>
+<div class="spread"><h2>Handwriting</h2><div class="controls"><button id="test" class="active">Test set</button><button id="draw">Draw</button></div></div>
+<canvas id="digit" width="560" height="560" aria-label="Handwriting on a four by four grid"></canvas>
+<div>
+
+<div id="examples">
+<div class="controls"><label for="imageId">Image</label><button id="prev" aria-label="Previous image">←</button><input id="imageId" aria-label="Test image number" type="number" min="0" max="9999" value="0"><button id="next" aria-label="Next image">→</button></div>
+<select id="filter" aria-label="Filter by final prediction"><option value="all">All test digits</option><option value="fixed">Fixed mistakes</option><option value="lost">New mistakes</option><option value="missed">Missed second choices</option><option value="outside">Neither candidate correct</option><option value="switch">All switches</option><option value="wrong">All final mistakes</option></select>
+<p id="source"></p></div>
+<div id="freehand" hidden><button id="clear">Clear drawing</button><p>Draw one digit near the center. Leave a small margin. The models learned from centered MNIST images.</p></div>
+</div></aside>
+<div class="workspace">
+<div class="spread"><h2>1. The two candidates</h2><span id="result" aria-live="polite"></span></div>
+<div class="pair">
+<div class="pick" id="a"><b>–</b><div><strong>First choice</strong><small></small></div></div>
+<div class="pick" id="b"><b>–</b><div><strong>Runner-up</strong><small></small></div></div>
+</div>
+<div class="scroll"><table id="direction" aria-label="Original log scores by direction"></table></div>
+<p class="hint">The first stage averages the four log scores. Higher is better.</p>
+<div id="stepTwo"><h2 id="decision">2. Final prediction</h2>
+<div id="contributions"></div><p id="explain" class="hint"></p></div>
+</div></section>
+<section class="detail">
+<h2>Which choices made a difference?</h2>
+<p class="hint">Select a group to step through its examples.</p>
+<div id="events"></div><p class="hint" id="switchInfo"></p>
+</section>
+<section class="detail"><h2>Results by actual digit</h2>
+<div class="scroll"><table id="compare"><thead><tr><th>Digit</th><th>Test images</th><th>Before</th><th>Corrected</th><th>Lost</th><th>After</th><th>Neither</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+<p class="hint">The last column counts images where the correct answer never reached the chooser. The test results include these images. Drawing on this page runs the two trained stages locally.</p>
+</section>
+<footer>MNIST by Yann LeCun and Corinna Cortes · Images under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · <a href="../../CHUNK_CHOOSER.md">Training and results</a> · <a href="../chunk-directions/Report.html">Four-direction recognizer</a></footer>
+</main>
+<script>
+"use strict";
+const data=__DATA__, $=id=>document.getElementById(id);
+const atlas=new Image(), tile=document.createElement("canvas");
+tile.width=tile.height=28;
+const ctx=tile.getContext("2d",{willReadFrequently:true});
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const mv=(m,x)=>m.map(r=>dot(r,x));
+const logSum=z=>{const m=Math.max(...z);return m+Math.log(z.reduce((s,v)=>s+Math.exp(v-m),0))};
+const pct=n=>(n/100).toFixed(2)+"%";
+const labels={above_left:"Top + left",above_right:"Top + right",below_left:"Bottom + left",below_right:"Bottom + right",left:"Left",right:"Right",above:"Top",below:"Bottom"};
+let drawing=false,pen=null,chosen=[],id=data.start,raw;
+const sum=arr=>arr.reduce((s,v)=>s+v,0);
+const names=Object.keys(data.weights);
+function fitGrid(pixels){
+  return Array.from({length:16},(_,i)=>{
+    const x=(i%4)*7,y=Math.floor(i/4)*7,patch=[];
+    for(let j=0;j<7;j++)for(let k=0;k<7;k++)patch.push(pixels[(y+j)*28+x+k]/255);
+    return mv(data.fit,patch);
+  });
+}
+function error(a,b){
+  const delta=a.map((v,i)=>v-b[i]);
+  return Math.max(0,dot(delta,mv(data.gram,delta)));
+}
+function inference(grid,name){
+  const blank=[0,0,0,0,0,0],constant=6*Math.log(Math.sqrt(2*Math.PI)*data.sigma);
+  const x=data.indices[name].map(([a,b])=>[...(grid[a]||blank),...(grid[b]||blank),1]);
+  return data.weights[name].map(model=>x.map((v,i)=>{
+    const f=model.map(w=>mv(w,v)),z=f.map(t=>t[6]),norm=logSum(z);
+    const logDensity=f.map((a,j)=>z[j]-norm-error(a.slice(0,6),grid[i])/(2*data.sigma**2)-constant);
+    return logSum(logDensity);
+  }));
+}
+function evaluate(grid){
+  const logs=names.map(n=>inference(grid,n));
+  const totals=logs.map(rows=>rows.map(sum));
+  const scores=totals[0].map((_,d)=>sum(totals.map(t=>t[d]))/4);
+  const [a,b]=scores.map((_,d)=>d).sort((i,j)=>scores[j]-scores[i]);
+  const gap=logs.map(dir=>dir[a].map((v,j)=>v-dir[b][j]));
+  const input=gap.flat().concat(gap.map(g=>sum(g)/8)).map(Math.asinh);
+  const w=data.chooser;
+  const evidence=dot(w["evidence.weight"][0],input);
+  const x=grid.flatMap(c=>mv(data.transform,c)).map((v,j)=>(v-w.center[j])/w.scale[j]);
+  const layer=(values,k)=>mv(w[k+".weight"],values).map((v,i)=>Math.max(0,v+w[k+".bias"][i]));
+  const hidden=layer(layer(x,"encoder.0"),"encoder.3");
+  const embeddings=w["readout.weight"];
+  const shape=dot(embeddings[a].map((v,j)=>v-embeddings[b][j]),hidden.concat(1));
+  const final=shape+evidence>=0?a:b;
+  return {a,b,scores,totals,shape,evidence,final};
+}
+function paint(){
+  const g=$("digit").getContext("2d"),n=140;
+  g.fillStyle="#102334";g.fillRect(0,0,560,560);
+  for(let j=0;j<784;j++)if(raw[j]){
+    g.fillStyle="rgba(251,253,255,"+raw[j]/255+")";g.fillRect(20*(j%28),20*Math.floor(j/28),20,20);
+  }
+  for(let i=1;i<4;i++){g.fillStyle="#ffffff38";g.fillRect(i*n-1,0,2,560);g.fillRect(0,i*n-1,560,2)}
+}
+function display(){
+  paint();
+  const blank=drawing&&!raw.some(v=>v);
+  const {a,b,scores,totals,shape,evidence,final}=evaluate(fitGrid(raw));
+  const truth=+data.truth[id];
+  $("result").textContent=drawing?(blank?"Draw a digit":"Your drawing"):"Actual  ·  "+truth+(truth===final?"   ✓":"   ✕");
+  $("result").classList.toggle("wrong",!drawing&&truth!==final);
+  for(const [box,digit] of [[$("a"),a],[$("b"),b]]){
+    box.querySelector("b").textContent=blank?"–":digit;
+    box.querySelector("small").textContent=blank?"Waiting for ink":"Log score "+scores[digit].toFixed(2);
+    box.classList.toggle("chosen",!blank&&digit===final);
+  }
+  let table="<thead><tr><th>Digit</th>"+names.map(n=>"<th>"+labels[n]+"</th>").join("")+"</tr></thead><tbody>";
+  for(const d of [a,b]){
+    const other=d===a?b:a;
+    table+="<tr><th>"+(blank?"–":d)+"</th>"+totals.map(row=>
+      `<td class="${!blank&&row[d]>row[other]?"high":""}">${blank?"–":row[d].toFixed(1)}</td>`).join("")+"</tr>";
+  }
+  $("direction").innerHTML=table+"</tbody>";
+  $("decision").textContent=blank?"2. Waiting for a drawing":`2. ${final===a?"Keep":"Switch to"} ${final}`;
+  $("contributions").innerHTML="";
+  if(blank){$("explain").textContent="The second stage can choose only one of the first two digits.";return}
+  const total=shape+evidence, scale=Math.max(.001,Math.abs(shape),Math.abs(evidence),Math.abs(total));
+  for(const [name,value] of [["Fitted shapes",shape],["Chunk scores",evidence],["Total",total]]){
+    const support=value>=0?a:b;
+    const label=Math.abs(value)<.005?"<0.01":Math.abs(value).toFixed(2);
+    const direction=value>=0?"right":"left";
+    $("contributions").innerHTML+=`<div class="part"><span>${name}</span><div class="track"><i class="${value<0?"right":""}" style="${direction}:50%;width:${50*Math.abs(value)/scale}%"></i></div><span>${label} for ${support}</span></div>`;
+  }
+  $("explain").textContent=`Bars to the left favor ${a}. Bars to the right favor ${b}. The two contributions add to a decision score.${!drawing&&truth!==a&&truth!==b?" The correct digit was outside this pair.":""}`;
+}
+function refresh(){
+  if(!drawing){
+    ctx.drawImage(atlas,(id%100)*28,Math.floor(id/100)*28,28,28,0,0,28,28);
+    $("imageId").value=id;
+    $("source").textContent=`${chosen.length.toLocaleString("en-US")} matching test images. Use the arrows to step through them.`;
+  }
+  const pixels=ctx.getImageData(0,0,28,28).data;
+  raw=Uint8Array.from({length:784},(_,i)=>pixels[4*i]);
+  display();
+}
+function filter(){
+  const f=$("filter").value;chosen=[];
+  for(let i=0;i<data.truth.length;i++){
+    const correct=data.final[i]===data.truth[i],before=data.first[i]===data.truth[i],second=data.second[i]===data.truth[i];
+    if(f==="all"||(f==="wrong"&&!correct)||(f==="fixed"&&correct&&!before)||(f==="lost"&&!correct&&before)||
+      (f==="missed"&&second&&!correct)||(f==="outside"&&!before&&!second)||(f==="switch"&&data.first[i]!==data.final[i]))chosen.push(i);
+  }
+  document.querySelectorAll("#events button").forEach(el=>el.classList.toggle("pressed",el.dataset.group===f));
+  if(!chosen.includes(id))id=chosen[0];
+  refresh();
+}
+function summary(){
+  const m=data.metrics;
+  $("before").textContent=pct(m.before);$("after").textContent=pct(m.correct);
+  $("gain").textContent="+"+m.change_pp.toFixed(2)+" pts";$("limit").textContent=pct(m.reachable);
+  const groups=[["fixed","Corrected mistakes",m.fixed],["lost","New mistakes",m.lost],["missed","Missed second choices",m.second-m.fixed],["outside","Neither digit correct",m.count-m.reachable]];
+  $("events").innerHTML=groups.map(([k,label,n])=>`<button data-group="${k}"><b>${n}</b>${label}</button>`).join("");
+  $("switchInfo").textContent=`The chooser switched ${m.switches} predictions. It fixed ${m.fixed} mistakes and overturned ${m.lost} correct answers. On ${m.outside_switches} other switches both choices were wrong.`;
+  const counts=Array(10).fill(0);
+  for(let i=0;i<data.truth.length;i++) if(data.truth[i]!==data.first[i]&&data.truth[i]!==data.second[i])counts[+data.truth[i]]++;
+  $("compare").querySelector("tbody").innerHTML=m.confusion.map((r,d)=>{
+    const n=sum(r),fmt=v=>(100*v/n).toFixed(2)+"%";
+    return `<tr><th>${d}</th><td>${n}</td><td>${fmt(m.before_confusion[d][d])}</td><td>${m.fixed_by_digit[d]}</td><td>${m.lost_by_digit[d]}</td><td>${fmt(r[d])}</td><td>${counts[d]}</td></tr>`;
+  }).join("");
+  $("compare").querySelector("tfoot").innerHTML=`<tr><th>All</th><td>${m.count.toLocaleString("en-US")}</td><td>${pct(m.before)}</td><td>${m.fixed}</td><td>${m.lost}</td><td>${pct(m.correct)}</td><td>${m.count-m.reachable}</td></tr>`;
+}
+function navigate(delta){
+  id=chosen[(chosen.indexOf(id)+delta+chosen.length)%chosen.length];refresh();
+}
+function resetPad(){
+  ctx.fillStyle="black";ctx.fillRect(0,0,28,28);
+  ctx.strokeStyle="white";ctx.lineWidth=2.6;ctx.lineCap="round";
+}
+function mode(draw){
+  drawing=draw;pen=null;
+  $("examples").hidden=draw;$("freehand").hidden=!draw;
+  $("test").classList.toggle("active",!draw);$("draw").classList.toggle("active",draw);
+  if(draw)resetPad();
+  refresh();
+}
+function point(e){
+  const r=$("digit").getBoundingClientRect();
+  return [(e.clientX-r.left)*28/r.width,(e.clientY-r.top)*28/r.height];
+}
+function stroke(pt){
+  ctx.beginPath();ctx.moveTo(...pen);ctx.lineTo(...pt);ctx.stroke();pen=pt;refresh();
+}
+atlas.onload=()=>{
+  summary();filter();
+  $("events").onclick=e=>{
+    const btn=e.target.closest("button");if(!btn)return;
+    if(drawing)mode(false);
+    $("filter").value=btn.dataset.group;filter();$("explorer").scrollIntoView();
+  };
+  $("filter").onchange=filter;
+  $("prev").onclick=()=>navigate(-1);$("next").onclick=()=>navigate(1);
+  $("imageId").onchange=()=>{
+    id=Math.max(0,Math.min(9999,Math.trunc(+$("imageId").value)));
+    if(!chosen.includes(id))$("filter").value="all";
+    filter();
+  };
+  $("test").onclick=()=>mode(false);$("draw").onclick=()=>{if(!drawing)mode(true)};
+  $("clear").onclick=()=>{resetPad();refresh()};
+  $("digit").onpointerdown=e=>{
+    const pt=point(e);
+    if(!drawing)return;
+    $("digit").setPointerCapture(e.pointerId);pen=pt;stroke([pt[0]+.001,pt[1]]);
+  };
+  $("digit").onpointermove=e=>{if(pen)stroke(point(e))};
+  $("digit").onpointerup=$("digit").onpointercancel=$("digit").onlostpointercapture=()=>{pen=null};
+
+};
+atlas.src="data:image/png;base64,__ATLAS__";
+</script>
+</body>
+</html>

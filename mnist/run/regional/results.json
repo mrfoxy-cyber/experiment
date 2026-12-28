@@ -1,0 +1,137 @@
+{
+  "chosen_by_validation": {
+    "global": "scratch-185.pt",
+    "regional": "regional-184.pt"
+  },
+  "test_images": 10000,
+  "runs": [
+    {
+      "seed": 183,
+      "counts": {
+        "global": {
+          "correct28": 9781,
+          "correct56": 9717,
+          "both": 9641,
+          "only28": 140,
+          "only56": 76,
+          "neither": 143
+        },
+        "regional": {
+          "correct28": 9844,
+          "correct56": 9846,
+          "both": 9777,
+          "only28": 67,
+          "only56": 69,
+          "neither": 87
+        }
+      },
+      "changes": {
+        "correct28": {
+          "fixed": 137,
+          "lost": 74,
+          "net": 63
+        },
+        "correct56": {
+          "fixed": 184,
+          "lost": 55,
+          "net": 129
+        },
+        "both": {
+          "fixed": 218,
+          "lost": 82,
+          "net": 136
+        }
+      }
+    },
+    {
+      "seed": 184,
+      "counts": {
+        "global": {
+          "correct28": 9777,
+          "correct56": 9739,
+          "both": 9642,
+          "only28": 135,
+          "only56": 97,
+          "neither": 126
+        },
+        "regional": {
+          "correct28": 9845,
+          "correct56": 9857,
+          "both": 9787,
+          "only28": 58,
+          "only56": 70,
+          "neither": 85
+        }
+      },
+      "changes": {
+        "correct28": {
+          "fixed": 136,
+          "lost": 68,
+          "net": 68
+        },
+        "correct56": {
+          "fixed": 173,
+          "lost": 55,
+          "net": 118
+        },
+        "both": {
+          "fixed": 220,
+          "lost": 75,
+          "net": 145
+        }
+      }
+    },
+    {
+      "seed": 185,
+      "counts": {
+        "global": {
+          "correct28": 9768,
+          "correct56": 9720,
+          "both": 9637,
+          "only28": 131,
+          "only56": 83,
+          "neither": 149
+        },
+        "regional": {
+          "correct28": 9843,
+          "correct56": 9831,
+          "both": 9760,
+          "only28": 83,
+          "only56": 71,
+          "neither": 86
+        }
+      },
+      "changes": {
+        "correct28": {
+          "fixed": 143,
+          "lost": 68,
+          "net": 75
+        },
+        "correct56": {
+          "fixed": 178,
+          "lost": 67,
+          "net": 111
+        },
+        "both": {
+          "fixed": 209,
+          "lost": 86,
+          "net": 123
+        }
+      }
+    }
+  ],
+  "mean_pct": {
+    "global": {
+      "correct28": 97.75333333333333,
+      "correct56": 97.25333333333333,
+      "both": 96.4
+    },
+    "regional": {
+      "correct28": 98.44,
+      "correct56": 98.44666666666667,
+      "both": 97.74666666666667
+    }
+  },
+  "predictions_hash": "d196b40f3c6fec5dfb6e9e512d07d8c5b4475607e455beebc85ec5537f12469e",
+  "selection_hash": "f4213ed6cde78675fb1c3c3c49bc162caab2177399105492fe314c7bf5978669"
+}

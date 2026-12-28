@@ -1,0 +1,86 @@
+{
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split_seed": 2026,
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "epochs": 20,
+  "batch": 500,
+  "designs": {
+    "spatial35_28": "Spatial 35 \u00b7 28\u00d728",
+    "hidden_28": "Learned hidden \u00b7 28\u00d728",
+    "joint_28": "Learned hidden + output \u00b7 28\u00d728"
+  },
+  "rules": [
+    [
+      0,
+      4,
+      5,
+      0,
+      5
+    ],
+    [
+      1,
+      4,
+      4,
+      4,
+      4
+    ],
+    [
+      5,
+      9,
+      -1,
+      -6,
+      3
+    ],
+    [
+      5,
+      7,
+      -6,
+      12,
+      3
+    ],
+    [
+      11,
+      14,
+      -5,
+      4,
+      6
+    ],
+    [
+      11,
+      12,
+      8,
+      -1,
+      2
+    ],
+    [
+      17,
+      19,
+      -5,
+      -10,
+      6
+    ],
+    [
+      16,
+      17,
+      1,
+      -11,
+      5
+    ]
+  ],
+  "targets": "d74d9c9c5f1b00b2293e385b328702cd0a0bdac951fe005f2fe1b46bc05bf486",
+  "torch": "2.14.1+cu130",
+  "numpy": "2.5.5",
+  "device": "cuda",
+  "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "code": "c63c4aa6923aed4c55926dfad3a896e45b85757ad54e5773c7f8e676e4db87f9",
+  "input_size": 28,
+  "native_code": "802e1b74ba2b58292d69336103ed3cfa4498a8ce1f88710f34b6d8f71280c84f",
+  "extra_tests": [
+    "centered on 40x40 blank frame",
+    "bilinear enlargement to 56x56"
+  ]
+}

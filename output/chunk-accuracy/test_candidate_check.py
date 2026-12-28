@@ -1,0 +1,124 @@
+import unittest
+
+import numpy as np
+import torch
+
+import candidate_check as cc
+import candidate_score as score
+from candidate_check import b,ca
+
+
+def example():
+    p = torch.zeros((1,10),dtype=torch.float64)
+    p[0,[4,7,9,0]] = torch.tensor([.995,.003,.0015,.0005],dtype=p.dtype)
+    det = torch.full((1,2,10),.25,dtype=p.dtype)
+    det[:,:,4] = .75
+    return cc.Evidence(p,det)
+
+
+class Rules(unittest.TestCase):
+    def test_exact_cutoff_and_referral(self):
+        ev = example()
+        scores = ev.strokes.repeat(4,1)
+        scores[:,4] = torch.tensor([.99,.98999,.60,.85],dtype=scores.dtype)
+        scores[:,7] = 1-scores[:,4]-scores[:,9]-scores[:,0]
+        votes = ev.detectors.repeat(4,1,1)
+        votes[1:,:,7] = .99
+        votes[2,0,7] = .98999
+        votes[3,1,4] = .99
+        calls = []
+        def detector(ids):
+            calls.append(ids.tolist())
+            return votes[ids]
+        self.assertEqual(cc.cascade(scores,detector).tolist(),[4,7,-1,-1])
+        self.assertEqual(cc.cascade(scores[:1],detector).tolist(),[4])
+        self.assertEqual(calls,[[1,2,3]])
+        combined = cc.Evidence(scores,votes)
+        self.assertEqual(cc.check(combined,7).tolist(),[0,1,-1,-1])
+        self.assertTrue(cc.checks(combined)[2:].eq(-1).all())
+
+    def test_disagree_or_outside_four(self):
+        ev = example()
+        ev.strokes[0,4],ev.strokes[0,7] = .55,.448
+        ev.detectors[:,:,2] = 1
+        self.assertEqual(cc.decisions(ev)["cascade"].item(),-1)
+        ev.detectors[0,0,4] = .99
+        ev.detectors[0,1,7] = .99
+        self.assertEqual(cc.decisions(ev)["cascade"].item(),-1)
+
+    def test_strict_boundaries(self):
+        ev = example()
+        self.assertEqual(cc.check(ev,4,"strict").item(),cc.YES)
+        self.assertEqual(cc.check(ev,7,"strict").item(),cc.NO)
+        ev.detectors[0,1,7] = .251
+        self.assertEqual(cc.check(ev,4,"strict").item(),cc.UNKNOWN)
+        self.assertEqual(cc.check(ev,7,"strict").item(),cc.UNKNOWN)
+        self.assertEqual(cc.check(ev,0,"strict").item(),cc.UNKNOWN)
+        self.assertEqual(cc.check(ev,1,"strict").item(),cc.NO)
+        ev.detectors[0,1,1] = .251
+        self.assertEqual(cc.check(ev,1,"strict").item(),cc.UNKNOWN)
+
+    def test_keep_original_decision(self):
+        ev = example()
+        ev.strokes[0] = 0
+        ev.strokes[0,6] = .999
+        ev.strokes[0,3] = .001
+        ev.detectors.fill_(.7)
+        self.assertEqual(cc.check(ev,6).item(),cc.YES)
+
+    def test_both_views_and_unique_support(self):
+        ev = example()
+        ev.detectors[0,0,9] = .5
+        self.assertTrue(all(int(a)==-1 for k,a in cc.decisions(ev).items() if k!="cascade"))
+        ev.detectors[0,0,4] = .1
+        self.assertEqual(cc.decisions(ev)["override"].item(),-1)
+        ev.detectors[0,1,4] = .1
+        ev.detectors[0,1,9] = .9
+        self.assertEqual(cc.decisions(ev)["override"].item(),9)
+        self.assertEqual(cc.check(ev,9,"strict").item(),cc.UNKNOWN)
+
+    def test_invalid_queries(self):
+        for digit in (-1,10,True,2.1,[2,3],[[3]]):
+            with self.assertRaises(ValueError):
+                cc.check(example(),digit)
+
+    def test_saved_questions(self):
+        root = ca.HERE/"verify"
+        with np.load(root/"predictions.npz") as p:
+            ev=cc.Evidence(torch.from_numpy(p["strokes"]), torch.from_numpy(p["detectors"]))
+            y=torch.from_numpy(p["truth"])
+            self.assertEqual(score.summarize(ev,y),b.read(root/"results.json")["rows"])
+            answers = cc.checks(ev)
+            for d in range(10):
+                torch.testing.assert_close(cc.check(ev,d),answers[:,d])
+            truth = torch.arange(10)[None,:]==y[:,None]
+            report = b.read(root/"cascade.json")
+            self.assertEqual(score.stages(ev,y),report["stages"])
+            self.assertEqual(b.digest(root/"cascade.npz"),report["predictions"])
+            with np.load(root/"cascade.npz") as saved:
+                np.testing.assert_array_equal(saved["decision"],cc.decisions(ev)["cascade"].numpy())
+                np.testing.assert_array_equal(saved["answers"],answers.numpy())
+                np.testing.assert_array_equal(saved["forwarded"],ev.strokes.max(1).values.numpy()<.99)
+            counts = report["counts"]
+            self.assertEqual(int(((answers==1)&~truth).sum()),counts["false_yes"])
+            self.assertEqual(int(((answers==0)&truth).sum()),counts["false_no"])
+            self.assertEqual(int((answers==-1).sum()),counts["unknown"])
+            self.assertEqual(int((answers==1).sum()),counts["yes"])
+            self.assertEqual(int((answers==0).sum()),counts["no"])
+            self.assertTrue((answers==1).sum(1).le(1).all())
+
+    def test_live_batch_and_blank_frame(self):
+        model = cc.load()
+        with np.load((b.ROOT / "data/mnist.npz")) as ar:
+            x = ar["x_test"][[6,6576,8408,1901]]
+        pixels = np.concatenate((x,np.zeros_like(x[:1])))
+        self.assertEqual(cc.predict(model,pixels,"strict").tolist(),[4,-1,-1,-1,-1])
+        self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0],"strict").tolist(),[1,0,-1,-1,-1])
+        self.assertEqual(cc.predict(model,pixels).tolist(),[4,-1,5,-1,-1])
+        self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0]).tolist(),[1,-1,0,-1,-1])
+        self.assertEqual(cc.is_digit(model,pixels,7).tolist()[:2],[0,-1])
+
+
+if __name__=="__main__":
+    b.configure("cpu")
+    unittest.main()

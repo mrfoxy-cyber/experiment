@@ -1,0 +1,20 @@
+{
+  "default": "strict",
+  "selected_on_validation": "confirmed",
+  "code": "b12717ba2d1e3980a461d11e89797f7f2170ee65c18ba8fb71b4f8b900e2496d",
+  "questions": 100000,
+  "counts": {
+    "yes": 9129,
+    "no": 87198,
+    "unknown": 3673,
+    "false_yes": 0,
+    "false_no": 0
+  },
+  "unresolved": {
+    "yes": 0,
+    "no": 5037,
+    "unknown": 3673,
+    "false_yes": 0,
+    "false_no": 0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "first": "a3253593721a06e333996d13bf0d875db5b299d9d8640c9372acc1677bd3b1f4",
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split": 2026,
+  "methods": [
+    "original",
+    "varied"
+  ],
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "views": 6,
+  "view_seed": 381,
+  "epochs": 36,
+  "batch": 512,
+  "code": [
+    "886ed791ec9d1802f007ba34572d3e728f8c8c3b9620d2bd1714011b76b549dc",
+    "3e5709f9a940c38e614d739ee04b9be55c9be1ed4c217eb4281ef48d6c3f7904",
+    "a8736bf316d67fb875ae5a817a0d10f334f4125a3982729d51f3388afb380c92",
+    "333ac6643ca90ae658fb8c66803904619703b9965db83cc1bfc05a92c0c3795d",
+    "9c697c66804ec49c51be222a2e223756aceb36fb2dddac1ec6c114ceb1abf6ae"
+  ]
+}

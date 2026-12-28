@@ -1,0 +1,95 @@
+"""Verify a proposed digit with frozen stroke readers and one-vs-rest detectors."""
+from typing import NamedTuple
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+import chunk_unknown as u
+from chunk_unknown import b, ca, UNKNOWN
+import native
+import specialist_links as links
+
+
+SPECIALISTS = b.HERE/"run/specialists"
+MIN_STROKE = .95
+TOP = 4
+NO, YES = 0, 1
+
+
+class Evidence(NamedTuple):
+    strokes: torch.Tensor       # [image, digit], mean softmax
+    detectors: torch.Tensor     # [image, size, digit], independent sigmoid scores
+
+    def candidates(self):
+        return self.strokes.argsort(dim=1, descending=True, stable=True)[:, :TOP]
+
+    def votes(self):
+        # Preserve numeric order on ties. Both sizes must support the same
+        # candidate and explicitly reject each of the other three.
+        digits = self.candidates()
+        return self.detectors.gather(2, digits[:,None].expand(-1,2,-1))
+
+
+def load(device="cpu"):
+    detectors, _ = links.lock(b.HERE/"run", SPECIALISTS)
+    return nn.ModuleDict(dict(strokes=u.load(device), detectors=nn.ModuleList(detectors))
+                         ).to(device).requires_grad_(False).eval()
+
+
+@torch.inference_mode()
+def inspect(model, images):
+    """Run the same digit-specific weights on the original and a 2x enlargement."""
+    probs = u.scores(model["strokes"], images)
+    original = native.frame(images)
+    enlarged = F.interpolate(original[:,None], scale_factor=2, mode="bilinear",
+                             align_corners=False)[:,0]
+    readings = []
+    for view in (original, enlarged):
+        grid = native.grid(view).to(probs.device)
+        batches = []
+        for x, g in zip(view.to(probs.device).split(b.BATCH), grid.split(b.BATCH), strict=True):
+            batches.append(torch.stack([det(x,g) for det in model["detectors"]], dim=1))
+        readings.append(torch.cat(batches).double().sigmoid())
+    return Evidence(probs, torch.stack(readings,dim=1))
+
+
+def decisions(evidence):
+    """Compare the original cutoff, a sole-vote override and confirmation only."""
+    base, score = u.decide(evidence.strokes)
+    if (evidence.detectors.shape != (len(base),2,10) or not torch.isfinite(evidence.detectors).all()
+            or (evidence.detectors < 0).any() or (evidence.detectors > 1).any()):
+        raise ValueError("Expected two finite scores in [0,1] per digit")
+    digits, votes = evidence.candidates(), evidence.votes()
+    yes = votes >= .5
+    unanimous = (yes.sum(2) == 1).all(1) & yes.all(1).any(1)
+    endorsed = digits.gather(1, yes.all(1).long().argmax(1, keepdim=True)).squeeze(1)
+    first = digits[:,0]
+    confirmed = unanimous & (first == endorsed)
+    use = (base == UNKNOWN) & unanimous & (score > .1)
+    return dict(original=base,
+                override=torch.where(use, endorsed, base),
+                confirmed=torch.where(confirmed & (score >= MIN_STROKE), first, base),
+                strict=torch.where(confirmed & (score >= .995) & (votes[:,:,0] >= .75).all(1)
+                                   & (votes[:,:,1:] <= .25).all((1,2)), first, base))
+
+
+def predict(model, images):
+    """Return one digit per image or -1 for Unknown."""
+    return decisions(inspect(model, images))["confirmed"]
+
+
+def check(decision, digit):
+    """Ask about one digit or one proposed digit per image. Keep abstentions."""
+    target = torch.as_tensor(digit, device=decision.device)
+    if (target.dtype == torch.bool or target.is_floating_point() or target.is_complex()
+            or (target.ndim and target.shape != decision.shape)
+            or (target < 0).any() or (target > 9).any()):
+        raise ValueError("Use a digit 0–9 or one digit per image")
+    return (decision == target).long().masked_fill(decision == UNKNOWN, UNKNOWN)
+
+
+def is_digit(model, images, digit):
+    """Return 1 for Yes, 0 for No or -1 for Unknown."""
+    return check(predict(model, images), digit)

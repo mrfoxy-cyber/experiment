@@ -1,0 +1,167 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const {pathToFileURL}=require("node:url");
+const {chromium}=require("playwright");
+
+(async()=>{
+  const dir=path.resolve(process.argv[2]||"verify");
+  const results=JSON.parse(fs.readFileSync(path.join(dir,"results.json"),"utf8"));
+  const checks=JSON.parse(fs.readFileSync(path.join(dir,"cascade.json"),"utf8"));
+  const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL||undefined});
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:1000}});
+    const errors=[];
+    page.on("pageerror",err=>errors.push(err.message));
+    await page.goto(pathToFileURL(path.join(dir,"Report.html")).href);
+    await page.waitForSelector("#evidence tr",{timeout:5000});
+    await page.screenshot({path:path.join(dir,"Preview.png"),fullPage:true});
+    const ask=i=>page.locator("#targets button").nth(i).click();
+    assert.equal(await page.textContent("#verdict"),"Yes");
+    const leading=Number(await page.textContent("#answer"));
+    await ask((leading+1)%10);
+    assert.equal(await page.textContent("#verdict"),"No");
+    const number=async id=>Number((await page.textContent(id)).replaceAll(",",""));
+    assert.equal(await page.evaluate(()=>rule),"cascade");
+    const stats=checks.stages;
+    for(const [id,key] of [["#right","correct"],["#wrong","wrong"],["#unknown","unknown"]]){
+      assert.equal(await number(id),stats.overall[key]);
+    }
+    assert.equal(await page.evaluate(()=>groups.referred.length),stats.forwarded);
+    assert.equal(await page.evaluate(()=>groups.second.length),stats.second.answered);
+    await page.selectOption("#filter","direct");
+    assert.match(await page.textContent("#reason"),/Stage 2 was skipped/);
+    await page.selectOption("#filter","second");
+    assert.match(await page.textContent("#reason"),/reached 99%/);
+    await page.selectOption("#filter","unknown");
+    assert.equal(await page.textContent("#answer"),"Unknown");
+    assert.equal(await page.textContent("#verdict"),"Unknown");
+    await page.selectOption("#filter","all");
+    const boundary=await page.evaluate(()=>{
+      const r={guess:4,best:.99,order:[4,7,9,0]};
+      const a=choose(r,null,"cascade");
+      r.best=.989999;
+      const det=[Array(10).fill(0),Array(10).fill(0)];
+      det[0][7]=det[1][7]=.99;
+      const b=choose(r,det,"cascade");
+      det[1][7]=.989999;
+      const c=choose(r,det,"cascade");
+      det[1][7]=det[0][4]=.99;
+      return [a,b,c,choose(r,det,"cascade")];
+    });
+    assert.deepEqual(boundary,[4,7,-1,-1]);
+    for(const name of ["original","override","confirmed","strict"]){
+      await page.click('#modes button[value="'+name+'"]');
+      const row=results.rows[name];
+      assert.equal(await number("#right"),row.correct);
+      assert.equal(await number("#wrong"),row.wrong);
+      assert.equal(await number("#unknown"),row.unknown);
+      assert.equal(await page.evaluate(()=>groups.added.length),row.added);
+    }
+    await page.selectOption("#filter","conflict");
+    assert.equal(await page.textContent("#answer"),"Unknown");
+    await page.click("#next");
+    await page.locator("#index").fill("6576");
+    await page.locator("#index").press("Enter");
+    await ask(7);
+    assert.equal(await page.textContent("#verdict"),"Unknown");
+    await ask(0);
+    assert.equal(await page.textContent("#verdict"),"No");
+    await page.click('#modes button[value="cascade"]');
+    assert.equal(await page.textContent("#verdict"),"Unknown");
+    await page.click("#draw");
+    assert.equal(await page.textContent("#verdict"),"Unknown");
+    await page.evaluate(()=>{
+      window.padPositions=[];
+      window.trackPad=()=>{
+        const {x,y,width,height}=document.getElementById("digit").getBoundingClientRect();
+        window.padPositions.push([x,y,width,height,scrollY]);
+        window.trackFrame=requestAnimationFrame(window.trackPad);
+      };
+      window.trackPad();
+    });
+    await require("./test_drawing.cjs")(page,async()=>{
+      await ask(1);
+      assert.equal(await page.textContent("#verdict"),"Yes");
+      assert.ok(await page.evaluate(()=>reading.best>=data.cutoff?!reading.det:reading.det.flat().every(Number.isFinite)));
+    });
+    const positions=await page.evaluate(()=>{
+      cancelAnimationFrame(window.trackFrame);
+      return window.padPositions;
+    });
+    assert.ok(positions.length>1);
+    for(const frame of positions)assert.deepEqual(frame,positions[0],"Pad moved during a pointer stroke");
+    await require("./test_drawing.cjs").testPadPosition(page);
+    await page.click("#test");
+    for(const width of [320,390,530,630,631,670,768,820,950,1024,1280]){
+      await page.setViewportSize({width,height:844});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Overflow at "+width);
+      const shift=await page.evaluate(()=>{
+        $("filter").value="all";
+        rule="cascade";id=214;target=9;refresh();
+        scrollTo(0,document.documentElement.scrollHeight);
+        const position=()=>{
+          const pad=board.getBoundingClientRect();
+          return [pad.x,pad.y,pad.width,pad.height,$("targets").getBoundingClientRect().y,
+                  document.documentElement.scrollHeight,scrollY];
+        };
+        const before=position(), states=[];
+        for(const mode of Object.keys(rules)){
+          rule=mode;refresh();
+          for(const image of [6,214,6576,8408]){
+            id=image;
+            for(const digit of [0,+data.first[id]]){
+              target=digit;display();states.push(position());
+            }
+          }
+        }
+        switchMode(true);states.push(position());
+        for(const image of [214,6576,6]){
+          reading=readDrawing(imageAt(image));display();states.push(position());
+        }
+        clearDrawing();states.push(position());
+        switchMode(false);
+        return Math.max(...states.flatMap(row=>row.map((v,i)=>Math.abs(v-before[i]))));
+      });
+      assert.equal(shift,0,"Pad or page shifted at "+width+"px");
+    }
+    const maxDiff=await page.evaluate(()=>{
+      let diff=0;
+      const indices=[data.start,6576,1901,8408,...Array.from({length:48},(_,i)=>i*203)];
+      for(const i of indices){
+        const x=imageAt(i),predicted=detect(x),reference=stored(i);
+        for(let v=0;v<2;v++)for(let d=0;d<10;d++){
+          diff=Math.max(diff,Math.abs(predicted[v][d]-reference[v][d]));
+        }
+      }
+      return diff;
+    });
+    console.log("52 live detector checks, largest difference",maxDiff);
+    assert.ok(maxDiff<.00005);
+    assert.deepEqual(errors,[]);
+    console.log("Questions, modes, conflict filters, drawing and layouts passed.");
+    if(process.argv.includes("--all")){
+      const result=await page.evaluate(()=>{
+        const counts={yes:0,no:0,unknown:0,false_yes:0,false_no:0},errors=[];
+        for(let i=0;i<10000;i++){
+          const r=read(imageAt(i)),v=stored(i);
+          for(const [key,expected] of Object.entries(data.choices)){
+            const pick=choose(r,v,key);
+            if((pick<0?"-":String(pick))!==expected[i])errors.push([key,i]);
+          }
+          const selection=choose(r,v,data.mode);
+          for(let d=0;d<10;d++){
+            const response=checkDigit(r,v,selection,d);
+            counts[response.toLowerCase()]++;
+            if(response==="Yes"&&d!==+data.truth[i])counts.false_yes++;
+            if(response==="No"&&d===+data.truth[i])counts.false_no++;
+          }
+        }
+        return {counts,errors};
+      });
+      assert.deepEqual(result.errors,[]);
+      assert.deepEqual(result.counts,checks.counts);
+      console.log("All 50,000 readings and totals for 100,000 questions matched.");
+    }
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

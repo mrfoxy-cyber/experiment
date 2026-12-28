@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+scratch/
+output/chunk-accuracy/*-replay/
+output/chunk-accuracy/replay/
+mnist/run/*-replay/

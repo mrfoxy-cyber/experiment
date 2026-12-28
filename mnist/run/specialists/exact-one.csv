@@ -1,0 +1,7 @@
+﻿Answer rule,Size,Answered,Correct,Wrong,Unknown,Accuracy among answers (%),Coverage (%),Correct out of all (%),Errors avoided,Correct answers withheld,No votes only,Multiple votes only,Both reasons across sizes
+sole,28,9260,9196,64,740,99.30885529157668,92.6,91.96,145,595,45,695,0
+sole,56,9240,9161,79,760,99.14502164502164,92.4,91.61,132,628,47,713,0
+sole,both,8950,8896,54,1050,99.39664804469274,89.5,88.96,227,823,59,983,8
+connected,28,9260,9196,64,740,99.30885529157668,92.6,91.96,129,611,45,695,0
+connected,56,9240,9161,79,760,99.14502164502164,92.4,91.61,122,638,47,713,0
+connected,both,8950,8894,56,1050,99.37430167597765,89.5,88.94,213,837,59,983,8

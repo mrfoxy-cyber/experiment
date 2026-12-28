@@ -1,0 +1,29 @@
+{
+  "epochs": {
+    "continue": 5,
+    "scratch": 20
+  },
+  "seeds": [
+    183,
+    184,
+    185
+  ],
+  "params": 1890,
+  "signals": 35,
+  "sizes": [
+    28,
+    56
+  ],
+  "objective_weights": [
+    0.5,
+    0.5
+  ],
+  "batch_pairs": 500,
+  "code": "d798686ef6c0ad233f814d634d752219073aa6aaeb661ed6e8ca74f5d5a3668d",
+  "split_seed": 2026,
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "device": "cuda",
+  "torch": "2.14.1+cu130",
+  "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "selection": "total correct views, then both correct, then lowest mean validation loss"
+}

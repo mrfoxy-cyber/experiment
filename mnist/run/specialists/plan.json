@@ -1,0 +1,36 @@
+{
+  "code": "2f7c464678a4e71e6f60ff956845f5449f943e69038c7fa7f6389c52fc097f0a",
+  "archive": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+  "split_seed": 2026,
+  "parent": "afee62127042ffbac8841e029343c87390fedce3065805a57b6da1b2c2d39a52",
+  "shape_seed": 184,
+  "order": [
+    5,
+    3,
+    0,
+    1,
+    2,
+    4,
+    6,
+    7,
+    8,
+    9
+  ],
+  "batch": 500,
+  "epochs": 20,
+  "checks": [
+    5,
+    10,
+    14,
+    18,
+    20
+  ],
+  "sizes": [
+    28,
+    56
+  ],
+  "seed_rule": "shape seed times 100 plus target digit",
+  "selection": "lowest balanced validation binary cross entropy per detector",
+  "training": "independent weights and Adam states, half positive, half rotating negatives",
+  "fusion": "Freeze all detectors, compare highest score with start and finish neurons, with and without a direct link"
+}

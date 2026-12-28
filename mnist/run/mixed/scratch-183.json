@@ -1,0 +1,210 @@
+{
+  "mode": "scratch",
+  "seed": 183,
+  "params": 1890,
+  "epoch": 19,
+  "parent": null,
+  "history": [
+    {
+      "correct28": 1068,
+      "correct56": 1068,
+      "both": 1068,
+      "only28": 0,
+      "only56": 0,
+      "neither": 8932,
+      "mean_loss": 2.7140313386917114
+    },
+    {
+      "correct28": 8850,
+      "correct56": 8804,
+      "both": 8595,
+      "only28": 255,
+      "only56": 209,
+      "neither": 941,
+      "mean_loss": 0.4212912321090698
+    },
+    {
+      "correct28": 9360,
+      "correct56": 9335,
+      "both": 9191,
+      "only28": 169,
+      "only56": 144,
+      "neither": 496,
+      "mean_loss": 0.22324258834123611
+    },
+    {
+      "correct28": 9514,
+      "correct56": 9431,
+      "both": 9336,
+      "only28": 178,
+      "only56": 95,
+      "neither": 391,
+      "mean_loss": 0.17455700039863586
+    },
+    {
+      "correct28": 9585,
+      "correct56": 9521,
+      "both": 9386,
+      "only28": 199,
+      "only56": 135,
+      "neither": 280,
+      "mean_loss": 0.14357145875692368
+    },
+    {
+      "correct28": 9618,
+      "correct56": 9543,
+      "both": 9409,
+      "only28": 209,
+      "only56": 134,
+      "neither": 248,
+      "mean_loss": 0.13257130980491638
+    },
+    {
+      "correct28": 9643,
+      "correct56": 9577,
+      "both": 9458,
+      "only28": 185,
+      "only56": 119,
+      "neither": 238,
+      "mean_loss": 0.12483296543359756
+    },
+    {
+      "correct28": 9637,
+      "correct56": 9572,
+      "both": 9450,
+      "only28": 187,
+      "only56": 122,
+      "neither": 241,
+      "mean_loss": 0.12361627072095871
+    },
+    {
+      "correct28": 9691,
+      "correct56": 9616,
+      "both": 9507,
+      "only28": 184,
+      "only56": 109,
+      "neither": 200,
+      "mean_loss": 0.10963187739253044
+    },
+    {
+      "correct28": 9680,
+      "correct56": 9566,
+      "both": 9468,
+      "only28": 212,
+      "only56": 98,
+      "neither": 222,
+      "mean_loss": 0.1169036515057087
+    },
+    {
+      "correct28": 9700,
+      "correct56": 9615,
+      "both": 9515,
+      "only28": 185,
+      "only56": 100,
+      "neither": 200,
+      "mean_loss": 0.10700533539056778
+    },
+    {
+      "correct28": 9714,
+      "correct56": 9650,
+      "both": 9550,
+      "only28": 164,
+      "only56": 100,
+      "neither": 186,
+      "mean_loss": 0.10084967687726021
+    },
+    {
+      "correct28": 9681,
+      "correct56": 9604,
+      "both": 9496,
+      "only28": 185,
+      "only56": 108,
+      "neither": 211,
+      "mean_loss": 0.10800562798976898
+    },
+    {
+      "correct28": 9738,
+      "correct56": 9652,
+      "both": 9571,
+      "only28": 167,
+      "only56": 81,
+      "neither": 181,
+      "mean_loss": 0.09695148840546608
+    },
+    {
+      "correct28": 9719,
+      "correct56": 9602,
+      "both": 9512,
+      "only28": 207,
+      "only56": 90,
+      "neither": 191,
+      "mean_loss": 0.10276419669389725
+    },
+    {
+      "correct28": 9757,
+      "correct56": 9673,
+      "both": 9582,
+      "only28": 175,
+      "only56": 91,
+      "neither": 152,
+      "mean_loss": 0.08802340179681778
+    },
+    {
+      "correct28": 9757,
+      "correct56": 9674,
+      "both": 9587,
+      "only28": 170,
+      "only56": 87,
+      "neither": 156,
+      "mean_loss": 0.08776891604065895
+    },
+    {
+      "correct28": 9765,
+      "correct56": 9691,
+      "both": 9607,
+      "only28": 158,
+      "only56": 84,
+      "neither": 151,
+      "mean_loss": 0.08592414855957031
+    },
+    {
+      "correct28": 9748,
+      "correct56": 9676,
+      "both": 9585,
+      "only28": 163,
+      "only56": 91,
+      "neither": 161,
+      "mean_loss": 0.0886404924094677
+    },
+    {
+      "correct28": 9768,
+      "correct56": 9694,
+      "both": 9603,
+      "only28": 165,
+      "only56": 91,
+      "neither": 141,
+      "mean_loss": 0.0842062421143055
+    },
+    {
+      "correct28": 9757,
+      "correct56": 9690,
+      "both": 9598,
+      "only28": 159,
+      "only56": 92,
+      "neither": 151,
+      "mean_loss": 0.08447467535734177
+    }
+  ],
+  "validation": {
+    "correct28": 9768,
+    "correct56": 9694,
+    "both": 9603,
+    "only28": 165,
+    "only56": 91,
+    "neither": 141,
+    "mean_loss": 0.0842062421143055
+  },
+  "seconds": 149.124,
+  "file": "scratch-183.pt",
+  "sha256": "e9800ac3f73d9fee3146be92e02191b16cdd1b028580f46674c78b099411f2a4"
+}
