@@ -26,13 +26,17 @@ const {chromium}=require("playwright");
     assert.equal(await page.evaluate(()=>rule),"two_view");
     assert.equal(await number("#right"),current.stages.overall.correct);
     assert.equal(await number("#unknown"),current.stages.overall.unknown);
+    assert.equal(await number("#ambiguous"),current.stages.overall.ambiguous);
+    assert.deepEqual(await page.evaluate(()=>[groups.direct.length,groups.standard.length,
+      groups.strictVotes.length,groups.low.length,groups.referred.length,groups.second.length]),
+      [8838,1002,81,79,1083,426]);
     await page.selectOption("#filter","rivals");
-    assert.equal(await page.textContent("#answer"),"Unknown");
+    assert.equal(await page.textContent("#answer"),"Ambiguous");
     assert.match(await page.textContent("#reason"),/cannot replace/);
     await page.selectOption("#filter","direct");
     assert.match(await page.textContent("#reason"),/Stage 2 was skipped/);
     assert.deepEqual(await page.evaluate(()=>{
-      const r={guess:1,best:.999,order:[1,2,3,4]};
+      const r={guess:1,best:.99901,order:[1,2,3,4]};
       const a=choose(r,null,"two_view");
       r.best=.90;
       const v=[Array(10).fill(0),Array(10).fill(0)];
@@ -45,7 +49,16 @@ const {chromium}=require("playwright");
       const d=choose(r,v,"two_view");
       v[1][9]=0;v[1][1]=.5;
       return [a,b,c,d,choose(r,v,"two_view")];
-    }),[1,-1,1,-1,-1]);
+    }),[1,-2,1,-2,-2]);
+    assert.deepEqual(await page.evaluate(()=>{
+      const decide=(best,score,rival=0)=>{
+        const votes=[Array(10).fill(0),Array(10).fill(0)];
+        votes[0][1]=.99;votes[1][1]=score;votes[0][9]=rival;
+        return choose({guess:1,best,order:[1,2,3,4]},score===null?null:votes,"two_view");
+      };
+      return [decide(.749999,null),decide(.75,.99,.249999),decide(.75,.989999),
+        decide(.899999,.99,.25),decide(.899999,.98),decide(.90,.98),decide(.999,0)];
+    }),[-2,1,-2,-2,-2,1,-2]);
     await page.selectOption("#filter","all");
     await page.click('#modes button[value="cascade"]');
     const stats=checks.stages;
@@ -155,7 +168,7 @@ const {chromium}=require("playwright");
         const before=position(), states=[];
         for(const mode of Object.keys(rules)){
           rule=mode;refresh();
-          for(const image of [6,214,6576,8408]){
+          for(const image of [6,214,6576,8408,339,4497,115]){
             id=image;
             for(const digit of [0,+data.first[id]]){
               target=digit;display();states.push(position());

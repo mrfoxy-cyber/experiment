@@ -6,11 +6,11 @@
 
 [Open the verifier](verify/Report.html) · [Draw a digit](verify/Draw.html) · [Stage results](verify/two_view.json) · [Decisions](verify/two_view.npz) · [Python verifier](candidate_check.py)
 
-### 99.9% + votes
+### Tiered votes
 
-The default accepts the original digit immediately at 99.9% or higher. At every lower score, that same digit needs over 50% at both sizes and every rival must stay below 25% at each size. A different winner gives Unknown, even if both detectors agree on the rival.
+The default accepts the original digit immediately above 99.9% and returns Ambiguous below 75%. From 90% through 99.9%, the original digit needs over 50% in both views. From 75% to below 90%, it needs at least 99% in both. When the detectors run, every rival must stay below 25% in each view. All failed checks give Ambiguous, even if both views favor the same rival.
 
-On the reused 10,000-image test set, the first stage answered 8,838 directly. The second stage confirmed 436 and returned 726 Unknown. Of the 9,274 accepted readings, 9,270 were correct and four were wrong. No prediction switched to a rival. The validation split had 9,238 correct, four wrong and 758 Unknown. These are exploratory results after inspecting the test data.
+On the reused 10,000-image test set, the first stage answered 8,838 directly. The second stage confirmed 417 in the higher range and 9 in the lower range. Of 9,264 answers, 9,262 were correct and two were wrong. The remaining 736 images were Ambiguous. No prediction switched to a rival. The validation split had 9,231 correct, zero wrong and 769 Ambiguous. These are exploratory results after inspecting the test data.
 
 ### Agreement for ambiguous drawings
 
@@ -71,8 +71,8 @@ Run from `output/chunk-accuracy` with a batch of 28 × 28 unsigned byte images, 
 import candidate_check as cc
 
 model = cc.load()
-digits = cc.predict(model, images)      # 0–9, -1 Unknown
-reply = cc.is_digit(model, images, 7)  # 1 Yes, 0 No, -1 Unknown
+digits = cc.predict(model, images)      # 0–9, -2 Ambiguous
+reply = cc.is_digit(model, images, 7)  # 1 Yes, 0 No, -2 Ambiguous
 
 # Diagnostic comparison runs all detectors for all images.
 evidence = cc.inspect(model, images)

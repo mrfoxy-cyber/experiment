@@ -82,7 +82,8 @@ module.exports=async function testDrawing(page,checkResult){
   assert.equal(await page.evaluate(()=>reading.guess),1);
   if(checkResult)await checkResult();
   await page.click("#clear");
-  assert.equal(await page.textContent("#answer"),"Unknown");
+  const tiered=await page.evaluate(()=>typeof rule!=="undefined"&&rule==="two_view");
+  assert.equal(await page.textContent("#answer"),tiered?"Ambiguous":"Unknown");
 
   await move(.2,.2);
   await page.mouse.down();

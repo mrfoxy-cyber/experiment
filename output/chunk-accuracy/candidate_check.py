@@ -16,6 +16,9 @@ MIN_STROKE = .95
 TOP = 4
 DEFAULT_RULE = "two_view"
 DIRECT_CUTOFF = .999
+STANDARD_CUTOFF = .90
+MIN_CONFIRM = .75
+STRONG_VOTE = .99
 VOTE_FLOOR = .50
 RIVAL_CEILING = .25
 CUTOFF = .99
@@ -84,28 +87,42 @@ def mark_ambiguity(labels, detectors):
     return labels.masked_fill(competing_digits(detectors).sum(1) >= 2, AMBIGUOUS)
 
 
-def joint_vote(detectors):
-    """Return a single clear winner across the two views, or Unknown."""
+def score_bands(best):
+    """Direct, standard confirmation, strong confirmation and abstention."""
+    direct = best > DIRECT_CUTOFF
+    standard = (best >= STANDARD_CUTOFF) & ~direct
+    strong = (best >= MIN_CONFIRM) & (best < STANDARD_CUTOFF)
+    return direct, standard, strong, best < MIN_CONFIRM
+
+
+def joint_vote(detectors, strong):
+    """Require the same single winner in both views at the applicable cutoff."""
     scores, digits = detectors.topk(2, dim=2)
     winner = digits[:,0,0]
     same = winner == digits[:,1,0]
-    clear = (scores[:,:,0] > VOTE_FLOOR) & (scores[:,:,1] < RIVAL_CEILING)
-    return winner.masked_fill(~(same & clear.all(1)), UNKNOWN)
+    support = torch.where(strong[:,None], scores[:,:,0] >= STRONG_VOTE, scores[:,:,0] > VOTE_FLOOR)
+    clear = support & (scores[:,:,1] < RIVAL_CEILING)
+    return winner.masked_fill(~(same & clear.all(1)), AMBIGUOUS)
 
 
 def cascade(strokes, second, rule="cascade"):
     """The callback receives only indices that need the second machine."""
-    labels, best = u.decide(strokes, DIRECT_CUTOFF if rule == "two_view" else CUTOFF)
-    # Constant frames receive uniform scores and always remain Unknown.
-    ids = torch.where((labels == UNKNOWN) & (best > .1))[0]
+    if rule == "two_view":
+        first, best = u.decide(strokes, 0)
+        direct, standard, strong, _ = score_bands(best)
+        labels = first.masked_fill(~direct, AMBIGUOUS)
+        ids = torch.where(standard | strong)[0]
+    else:
+        labels, best = u.decide(strokes, CUTOFF)
+        ids = torch.where((labels == UNKNOWN) & (best > .1))[0]
     if ids.numel():
         ev = Evidence(strokes[ids], second(ids))
         if ev.detectors.shape != (len(ids),2,10) or not torch.isfinite(ev.detectors).all():
             raise ValueError("Invalid detector scores")
         if rule == "two_view":
             # A detector can confirm the first digit, never replace it.
-            first = ev.strokes.argmax(1)
-            labels[ids] = first.masked_fill(joint_vote(ev.detectors) != first, UNKNOWN)
+            winner = joint_vote(ev.detectors, strong[ids])
+            labels[ids] = first[ids].masked_fill(winner != first[ids], AMBIGUOUS)
         else:
             winner = sole_vote(ev.candidates(), ev.votes(), CUTOFF)
             labels[ids] = mark_ambiguity(winner, ev.detectors)

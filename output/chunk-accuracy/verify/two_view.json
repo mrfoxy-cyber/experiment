@@ -1,21 +1,18 @@
 {
   "default": "two_view",
-  "direct_cutoff": 0.999,
+  "direct_above": 0.999,
   "require_original": true,
+  "standard_from": 0.9,
+  "strong_from": 0.75,
+  "strong_vote_at_least": 0.99,
   "rejected_rival_ids": [
     1326,
     1364,
     2053,
     3073,
     3778,
-    3869,
-    4306,
     4360,
-    5457,
-    6011,
-    6023,
-    7259,
-    9634
+    5457
   ],
   "vote_above": 0.5,
   "rival_below": 0.25,
@@ -29,57 +26,64 @@
       "accuracy": 100.0,
       "ambiguous": 0
     },
-    "from_99": {
-      "correct": 339,
-      "wrong": 1,
-      "unknown": 361,
-      "answered": 340,
-      "coverage": 48.502139800285306,
-      "accuracy": 99.70588235294117,
-      "ambiguous": 0
+    "standard": {
+      "correct": 415,
+      "wrong": 2,
+      "unknown": 0,
+      "answered": 417,
+      "coverage": 41.616766467065865,
+      "accuracy": 99.52038369304556,
+      "ambiguous": 585
     },
-    "below_99": {
-      "correct": 93,
-      "wrong": 3,
-      "unknown": 365,
-      "answered": 96,
-      "coverage": 20.824295010845987,
-      "accuracy": 96.875,
-      "ambiguous": 0
+    "strong": {
+      "correct": 9,
+      "wrong": 0,
+      "unknown": 0,
+      "answered": 9,
+      "coverage": 11.11111111111111,
+      "accuracy": 100.0,
+      "ambiguous": 72
+    },
+    "below_minimum": {
+      "correct": 0,
+      "wrong": 0,
+      "unknown": 0,
+      "answered": 0,
+      "coverage": 0.0,
+      "accuracy": null,
+      "ambiguous": 79
     },
     "overall": {
-      "correct": 9270,
-      "wrong": 4,
-      "unknown": 726,
-      "answered": 9274,
-      "coverage": 92.74,
-      "accuracy": 99.95686866508518,
-      "ambiguous": 0
+      "correct": 9262,
+      "wrong": 2,
+      "unknown": 0,
+      "answered": 9264,
+      "coverage": 92.64,
+      "accuracy": 99.97841105354058,
+      "ambiguous": 736
     },
     "switched_ids": [],
     "wrong_ids": [
       1901,
-      4497,
-      7216,
       8408
     ]
   },
   "validation": {
-    "correct": 9238,
-    "wrong": 4,
-    "unknown": 758,
-    "answered": 9242,
-    "coverage": 92.42,
-    "accuracy": 99.95671932482146,
-    "ambiguous": 0
+    "correct": 9231,
+    "wrong": 0,
+    "unknown": 0,
+    "answered": 9231,
+    "coverage": 92.31,
+    "accuracy": 100.0,
+    "ambiguous": 769
   },
   "counts": {
-    "yes": 9274,
-    "no": 83466,
-    "unknown": 7260,
-    "ambiguous": 0,
-    "false_yes": 4,
-    "false_no": 4
+    "yes": 9264,
+    "no": 83376,
+    "unknown": 0,
+    "ambiguous": 7360,
+    "false_yes": 2,
+    "false_no": 2
   },
-  "predictions": "535c3556496fdbcc04fa88df90ea4c2811ef6a7adf1fdbd7b5b8567dad2b953a"
+  "predictions": "7e6d88dc170985336e8183a093be45556d409dd1445686a91bf6fd15bd15a21a"
 }

@@ -4,23 +4,28 @@
 
 Three neural networks read stroke direction and curvature. Ten independent detectors check individual digits. The browser runs both stages locally. The drawing stays on the device.
 
-**99.9% + votes** is the default in the browser and Python. The stroke reader proposes a digit. At 99.9% or higher, that digit is accepted immediately. Otherwise both detector views must score the original digit above 50% and every other digit below 25%. A rival at exactly 25% gives **Unknown**. The second stage can never substitute a different digit.
+**Tiered votes** is the default in the browser and Python. Only the original stroke prediction can be accepted. If the required checks fail, the reader returns **Ambiguous**.
 
-See [image 3073](https://mrfoxy-cyber.github.io/experiment/index.html?image=3073#test) and [image 6011](https://mrfoxy-cyber.github.io/experiment/index.html?image=6011#test). In both, the detectors strongly support a rival. Keeping both Unknown avoids an error on one image and withholds a correct alternative on the other.
+| Leading stroke score | Required evidence |
+|---|---|
+| Above 99.9% | Accept immediately and skip the detectors. |
+| 90% through 99.9% | Both views must score the original digit above 50%. |
+| 75% to below 90% | Both views must score the original digit at least 99%. |
+| Below 75% | Return Ambiguous and skip the detectors. |
+
+Whenever the detectors run, all nine rivals must stay strictly below 25% in both views. See [a confirmed 6](https://mrfoxy-cyber.github.io/experiment/index.html?image=339#test), [a 7 that falls short](https://mrfoxy-cyber.github.io/experiment/index.html?image=4497#test) and [a rival that wins both votes](https://mrfoxy-cyber.github.io/experiment/index.html?image=3073#test).
 
 | Rule on 10,000 MNIST test images | Correct | Wrong | Ambiguous | Unknown | Coverage | Accuracy among answers |
 |---|---:|---:|---:|---:|---:|---:|
-| [99.9% + votes](output/chunk-accuracy/verify/two_view.json) | 9,270 | 4 | 0 | 726 | 92.74% | 99.957% |
+| [Tiered votes](output/chunk-accuracy/verify/two_view.json) | 9,262 | 2 | 736 | 0 | 92.64% | 99.978% |
 | [Agreement](output/chunk-accuracy/verify/agreement.json) | 7,895 | 0 | 127 | 1,978 | 78.95% | 100% |
 | [99% → 99%](output/chunk-accuracy/verify/cascade.json) | 9,624 | 6 | 38 | 332 | 96.30% | 99.938% |
 
-The default reader answered 8,838 images directly and confirmed another 436. Compared with the [previous 5% limit](https://github.com/mrfoxy-cyber/experiment/blob/443e30e/docs/two_view.json), it answered 301 more images, including 297 correct digits and four errors. The test images were reused while refining the rules. Accuracy on new handwriting may differ.
-
-The earlier Agreement and 99% → 99% comparisons use Ambiguous for two or more distinct detectors reaching 95%. The default reader returns Unknown for those conflicts when the detectors run.
+The default reader answered 8,838 images directly and confirmed another 426. Compared with the [previous rule](https://github.com/mrfoxy-cyber/experiment/blob/a45cb0b/docs/two_view.json), it avoided two errors and withheld eight correct answers. The test images were reused while refining the rules. Accuracy on new handwriting may differ.
 
 ## Run locally
 
-Open [docs/index.html](docs/index.html) in a browser after downloading this repository. The embedded weights and examples work offline. Select **Test digits** for labeled examples or **Draw a digit** for the pad. The [interactive procedure](docs/procedure.html) walks through six decisions.
+Open [docs/index.html](docs/index.html) in a browser after downloading this repository. The embedded weights and examples work offline. Select **Test digits** for labeled examples or **Draw a digit** for the pad. The [interactive procedure](docs/procedure.html) walks through nine decisions.
 
 To replay the trained model from the repository root, use Python with PyTorch and NumPy. The recorded environment used Python 3.14.7, PyTorch 2.14.1 and NumPy 2.5.5.
 

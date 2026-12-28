@@ -1,10 +1,10 @@
 # Training, verification and replay
 
-[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See six decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
+[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See nine decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
 
 ## 1. Prepare the images
 
-The input is a batch of unsigned 8-bit grayscale images, 28 × 28 pixels, with bright ink on a black background. The browser keeps the original stroke on screen. After release it crops a copy around the ink, scales the longer side to 20 pixels and centers it in a 28 × 28 frame. A constant image returns Unknown.
+The input is a batch of unsigned 8-bit grayscale images, 28 × 28 pixels, with bright ink on a black background. The browser keeps the original stroke on screen. After release it crops a copy around the ink, scales the longer side to 20 pixels and centers it in a 28 × 28 frame. A constant image returns Ambiguous in the default mode.
 
 The [MNIST archive](data/mnist.npz) has SHA-256 `731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1`. NumPy's default generator with seed 2026 permutes 60,000 training rows. The [saved indices](mnist/run/indices.npz) assign 50,000 to fitting and 10,000 to validation. Each digit and its enlarged view stay together. The 10,000 official test images keep their original order. See [dataset credit and source](README.md#dataset).
 
@@ -32,26 +32,30 @@ The detectors use 20 filters with four regional maxima each, eight spatial relat
 
 [Python decisions](output/chunk-accuracy/candidate_check.py) · [Browser decisions](output/chunk-accuracy/candidate.js) · [Recorded results](output/chunk-accuracy/verify/two_view.json)
 
-### 99.9% + votes, the default
+### Tiered votes, the default
 
-1. Keep the highest mean stroke score and its digit. Accept it immediately when the unrounded score is at least 0.999. The routed predictor skips the detectors for those rows.
-2. On every other nonblank image, check all ten detectors at both sizes. The original digit must score strictly above 0.50 in each view. Every other digit must score strictly below 0.25 in each view. Exactly 50% for the leader or exactly 25% for any rival fails the check. Compare the raw scores before rounding for display.
-3. If any check fails, return Unknown (−1) for the reading and every proposed digit. A different digit cannot win. The same confirmation rule applies on either side of 99%. The table separates those cases for analysis.
+Use the top mean stroke score before rounding. The first digit is the only candidate for acceptance.
 
-| First score | Images | Accepted | Wrong | Unknown |
+1. Above 99.9%, accept the digit without running the detectors. Below 75%, return Ambiguous without running the detectors.
+2. From 90% through exactly 99.9%, require a score above 50% for the original digit in both views. From 75% to below 90%, require at least 99% for it in both views.
+3. In both confirmation ranges, check every other digit in both views, including those outside the top four. A rival reaching 25% in either view prevents acceptance.
+4. If any check fails, return Ambiguous (−2) for the reading and all ten proposed-digit questions. Even unanimous support for another digit cannot change the first choice.
+
+| First score | Images | Accepted | Wrong among accepted | Ambiguous |
 |---|---:|---:|---:|---:|
-| At least 99.9% | 8,838 | 8,838 | 0 | 0 |
-| 99% to below 99.9% | 701 | 340 | 1 | 361 |
-| Below 99% | 461 | 96 | 3 | 365 |
-| Overall | 10,000 | 9,274 | 4 | 726 |
+| Above 99.9% | 8,838 | 8,838 | 0 | 0 |
+| 90% through 99.9% | 1,002 | 417 | 2 | 585 |
+| 75% to below 90% | 81 | 9 | 0 | 72 |
+| Below 75% | 79 | 0 | 0 | 79 |
+| Overall | 10,000 | 9,264 | 2 | 736 |
 
-Validation produced 9,238 correct, four wrong and 758 Unknown. On the test set, both views strongly supported the same rival on 13 referrals, including images 3073 and 6011. All 13 stayed Unknown. The four errors confirmed the original guess on images 1901, 4497, 7216 and 8408. This is a retrospective evaluation on previously seen data.
+Validation produced 9,231 correct, zero wrong and 769 Ambiguous. On the test set, the original prediction was wrong on [image 1901](https://mrfoxy-cyber.github.io/experiment/index.html?image=1901#test) and [image 8408](https://mrfoxy-cyber.github.io/experiment/index.html?image=8408#test) despite both views confirming it. Two earlier mistakes, images 4497 and 7216, are now Ambiguous. No accepted answer changed digits. This is a retrospective evaluation on previously seen data.
 
 ### Earlier modes that distinguish strong conflicts from weak evidence
 
 Whenever the detectors run under Agreement or 99% → 99%, compare each of the ten digits' highest detector scores across the two views with 95%. Count each digit once. Two or more qualifying digits trigger **Ambiguous**, even if one of them also exceeds 99%. The two votes can come from different views. The stroke ranking does not limit this check. Earlier comparison modes retain their original definitions.
 
-The Python outputs use `-2` for Ambiguous and `-1` for Unknown. Both codes carry through to every proposed-digit question for that image. Neither counts as a wrong answer or an accepted digit. Blank input remains Unknown.
+The Python outputs use `-2` for Ambiguous and `-1` for Unknown. Both codes carry through to every proposed-digit question for that image. Neither counts as a wrong answer or an accepted digit. Blank input remains Unknown in these earlier modes.
 
 ### Agreement for freehand input
 

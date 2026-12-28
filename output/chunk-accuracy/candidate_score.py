@@ -35,12 +35,11 @@ def counts(decisions, y):
 
 def two_view_stages(strokes, final, y):
     best, first = strokes.max(1)
-    high = best >= cc.DIRECT_CUTOFF
-    middle = (best >= cc.CUTOFF) & ~high
-    low = best < cc.CUTOFF
+    high, middle, low, held = cc.score_bands(best)
     switched = (final >= 0) & (final != first)
-    return dict(direct=counts(final[high],y[high]), from_99=counts(final[middle],y[middle]),
-                below_99=counts(final[low],y[low]), overall=counts(final,y),
+    return dict(direct=counts(final[high],y[high]), standard=counts(final[middle],y[middle]),
+                strong=counts(final[low],y[low]), below_minimum=counts(final[held],y[held]),
+                overall=counts(final,y),
                 switched_ids=torch.where(switched)[0].tolist(),
                 wrong_ids=torch.where((final >= 0) & (final != y))[0].tolist())
 
