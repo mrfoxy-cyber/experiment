@@ -15,7 +15,7 @@ def summarize(evidence, y):
     leader = evidence.candidates()[:,0]
     rows = {}
     for name, result in results.items():
-        if name == "cascade":
+        if name in ("cascade", "agreement"):
             continue
         extra = held & (result != UNKNOWN)
         rows[name] = dict(**u.counts(result,y), added=int(extra.sum()),

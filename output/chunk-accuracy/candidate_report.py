@@ -52,6 +52,20 @@ def build(out, archive, device="cpu"):
         validation = cc.predict(model, data["x_train"][index]).cpu()
         live = cc.predict(model,data["x_test"]).cpu()
         torch.testing.assert_close(live,decisions["cascade"])
+        # A separate, more conservative rule for freehand input. Always check
+        # both detector views, even when the first score would pass on its own.
+        guarded = cc.predict(model,data["x_test"],"agreement").cpu()
+        torch.testing.assert_close(guarded,decisions["agreement"])
+        guard_val = cc.predict(model,data["x_train"][index],"agreement").cpu()
+        guard_answers = cc.checks(ev,"agreement")
+        with (out/"agreement.npz").open("wb") as file:
+            np.savez_compressed(file,truth=truth.numpy(),decision=guarded.numpy(),
+                                answers=guard_answers.numpy(),validation=guard_val.numpy())
+        guard = dict(cutoff=cc.CUTOFF, rival_veto=.5, test=u.counts(guarded,truth),
+                     validation=u.counts(guard_val,torch.from_numpy(data["y_train"][index])),
+                     counts=binary_metrics(guard_answers,truth),
+                     predictions=b.digest(out/"agreement.npz"))
+        (out/"agreement.json").write_text(json.dumps(guard,indent=2)+"\n",encoding="utf-8")
         answers = cc.checks(ev)
         accepted = decisions[cc.DEFAULT_RULE] != cc.UNKNOWN
         forwarded = ev.strokes.max(1).values < cc.CUTOFF

@@ -80,6 +80,11 @@ function detect(pixels){
 function choose(reading,votes,rule){
   if(reading.flat)return -1;
   const {guess,best,order}=reading,top=order.slice(0,4);
+  if(rule==="agreement"){
+    const confirmed=best>=data.cutoff&&votes.every(view=>
+      view[guess]>=data.cutoff&&view.every((score,d)=>d===guess||score<.5));
+    return confirmed?guess:-1;
+  }
   if(rule==="cascade"&&best>=data.cutoff)return guess;
   if(best>=.999)return guess;
   if(rule==="original")return -1;
@@ -93,7 +98,7 @@ function choose(reading,votes,rule){
 }
 function checkDigit(reading,votes,decision,d,mode=data.mode){
   if(decision>=0)return d===decision?"Yes":"No";
-  if(mode==="cascade")return "Unknown";
+  if(mode==="cascade"||mode==="agreement")return "Unknown";
   if(!reading.order.slice(0,4).includes(d)&&reading.scores[d]<.001&&votes.every(v=>v[d]<=.25))return "No";
   return "Unknown";
 }

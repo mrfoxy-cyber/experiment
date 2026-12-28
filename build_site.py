@@ -36,7 +36,11 @@ nav{gap:20px;font-size:14px;font-weight:600}nav a{text-underline-offset:4px}
     id=Number(example);
     target=Number(data.truth[id]);
     display();
-  }else if(location.hash!=="#test")switchMode(true);""", 1)
+  }else if(location.hash!=="#test"){
+    rule="agreement";
+    switchMode(true);
+    refresh();
+  }""", 1)
     (SITE / filename).write_text(head + "<script>" + script, encoding="utf-8", newline="\n")
     copyfile(LAB / folder / "results.json", SITE / f"{folder}-results.json")
 
@@ -46,6 +50,7 @@ if __name__ == "__main__":
     viewer("verify", "index.html")
     viewer("unknown", "reader.html")
     copyfile(LAB / "verify/cascade.json", SITE / "cascade.json")
+    copyfile(LAB / "verify/agreement.json", SITE / "agreement.json")
     with np.load(ROOT / "data/mnist.npz", allow_pickle=False) as archive:
         images = archive["x_test"]
         for i in (214, 6576, 8408):

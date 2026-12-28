@@ -50,6 +50,20 @@ const {chromium}=require("playwright");
       return [a,b,c,choose(r,det,"cascade")];
     });
     assert.deepEqual(boundary,[4,7,-1,-1]);
+    const agreement=JSON.parse(fs.readFileSync(path.join(dir,"agreement.json"),"utf8"));
+    await page.click('#modes button[value="agreement"]');
+    for(const [id,key] of [["#right","correct"],["#wrong","wrong"],["#unknown","unknown"]]){
+      assert.equal(await number(id),agreement.test[key]);
+    }
+    assert.deepEqual(await page.evaluate(()=>{
+      const r={guess:4,best:1,order:[4,7,9,0]};
+      const det=[Array(10).fill(0),Array(10).fill(0)];
+      det[0][4]=det[1][4]=.99;
+      const clear=choose(r,det,"agreement");
+      det[1][2]=.5;
+      const disputed=choose(r,det,"agreement");
+      return [clear,disputed,checkDigit(r,det,disputed,2,"agreement")];
+    }),[4,-1,"Unknown"]);
     for(const name of ["original","override","confirmed","strict"]){
       await page.click('#modes button[value="'+name+'"]');
       const row=results.rows[name];
@@ -161,7 +175,7 @@ const {chromium}=require("playwright");
       });
       assert.deepEqual(result.errors,[]);
       assert.deepEqual(result.counts,checks.counts);
-      console.log("All 50,000 readings and totals for 100,000 questions matched.");
+      console.log("All 60,000 readings and totals for 100,000 cascade questions matched.");
     }
   }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

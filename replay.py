@@ -14,18 +14,19 @@ import candidate_check as cc
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--rule", choices=["cascade", "agreement"], default="cascade")
     args = parser.parse_args()
     cc.b.configure(args.device)
     archive = ROOT / "data/mnist.npz"
-    report = cc.b.read(LAB / "verify/cascade.json")
-    predictions = LAB / "verify/cascade.npz"
+    report = cc.b.read(LAB / "verify" / f"{args.rule}.json")
+    predictions = LAB / "verify" / f"{args.rule}.npz"
     if cc.b.digest(archive) != cc.b.CHECKSUM or cc.b.digest(predictions) != report["predictions"]:
         raise ValueError("Unexpected data or predictions. Check the files against this release.")
     model = cc.load(args.device)
     with np.load(archive, allow_pickle=False) as data, np.load(predictions, allow_pickle=False) as reference:
         x, y = data["x_test"], data["y_test"]
         np.testing.assert_array_equal(y, reference["truth"])
-        answer = cc.predict(model, x).cpu().numpy()
+        answer = cc.predict(model, x, args.rule).cpu().numpy()
         np.testing.assert_array_equal(answer, reference["decision"])
         questions = (answer[:, None] == np.arange(10)).astype(int)
         questions[answer == cc.UNKNOWN] = cc.UNKNOWN
@@ -34,7 +35,7 @@ def main():
     answered = int((answer != cc.UNKNOWN).sum())
     wrong = answered - correct
     unknown = len(y) - answered
-    expected = report["stages"]["overall"]
+    expected = report["test"] if args.rule == "agreement" else report["stages"]["overall"]
     if (correct, wrong, unknown) != tuple(expected[k] for k in ("correct", "wrong", "unknown")):
         raise ValueError("Test totals differ from the stage report")
     print(f"Matched {len(y):,} predictions and {questions.size:,} digit queries.")

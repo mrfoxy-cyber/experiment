@@ -17,6 +17,25 @@ def example():
 
 
 class Rules(unittest.TestCase):
+    def test_agreement_vetoes_even_a_confident_leader(self):
+        ev = example()
+        ev.strokes[0] = 0
+        ev.strokes[0,4] = 1
+        ev.detectors[:,:,4] = .99
+        self.assertEqual(cc.agreement(ev).item(),4)
+        ev.detectors[0,1,2] = .5  # outside the stroke shortlist
+        self.assertEqual(cc.agreement(ev).item(),-1)
+        self.assertTrue(cc.checks(ev,"agreement").eq(-1).all())
+        self.assertEqual(cc.decisions(ev)["cascade"].item(),4)
+        ev.detectors[0,1,2] = .499
+        ev.detectors[0,0,4] = .98999
+        self.assertEqual(cc.agreement(ev).item(),-1)
+        ev.detectors[:,:,4] = 1
+        ev.strokes[0,4],ev.strokes[0,7] = .98999,.01001
+        self.assertEqual(cc.agreement(ev).item(),-1)
+        ev.strokes[0,4],ev.strokes[0,7] = .99,.01
+        self.assertEqual(cc.agreement(ev).item(),4)
+
     def test_exact_cutoff_and_referral(self):
         ev = example()
         scores = ev.strokes.repeat(4,1)

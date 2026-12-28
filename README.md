@@ -2,13 +2,16 @@
 
 [Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [Inspect the test set](https://mrfoxy-cyber.github.io/experiment/#test) · [Procedure](PROCEDURE.md) · [All results and earlier rules](output/chunk-accuracy/README.md)
 
-Three neural networks read stroke direction and curvature. The **99% → 99%** rule sends uncertain readings to ten independent digit detectors. If the four leading candidates have no unique winner at 99% in both image sizes, the answer is **Unknown**. The browser runs both stages locally. The drawing stays on the device.
+Three neural networks read stroke direction and curvature. Ten independent detectors check individual digits. The browser runs both stages locally. The drawing stays on the device.
 
-| MNIST test images | Correct | Wrong | Unknown | Coverage | Accuracy among answers |
-|---:|---:|---:|---:|---:|---:|
-| 10,000 | 9,631 | 8 | 361 | 96.39% | 99.917% |
+**Agreement** opens by default on the drawing page. The same digit must reach 99% from the stroke readers and at both detector sizes. A different digit reaching 50% in either view triggers **Unknown**. The original **99% → 99%** option only sends uncertain stroke readings to the detectors.
 
-The denominator for accuracy is 9,639 answered digits. A score of 99% can still be wrong. The same test images appeared in earlier experiments.
+| Rule on 10,000 MNIST test images | Correct | Wrong | Unknown | Coverage | Accuracy among answers |
+|---|---:|---:|---:|---:|---:|
+| [Agreement](output/chunk-accuracy/verify/agreement.json) | 7,895 | 0 | 2,105 | 78.95% | 100% |
+| [99% → 99%](output/chunk-accuracy/verify/cascade.json) | 9,631 | 8 | 361 | 96.39% | 99.917% |
+
+Agreement withheld 1,744 more answers, including all eight errors. The test set contains labeled digits and has appeared in earlier experiments. Zero observed mistakes among the accepted digits gives no guarantee for new handwriting or unrelated symbols.
 
 ## Run locally
 
@@ -19,6 +22,7 @@ To replay the trained model from the repository root, use Python with PyTorch an
 ```sh
 python -m pip install -r requirements.txt
 python replay.py
+python replay.py --rule agreement
 ```
 
 The CPU replay checks 10,000 decisions and 100,000 digit questions. For a CUDA installation use `python replay.py --device cuda`.
@@ -28,7 +32,7 @@ The CPU replay checks 10,000 decisions and 100,000 digit questions. For a CUDA i
 - [Training and inference](output/chunk-accuracy) contains the Python and browser implementations, tests, validation records, results and report generators.
 - [Stroke checkpoints](output/chunk-accuracy/run) and [digit detectors](mnist/run/specialists) contain the trained weights.
 - [Procedure and reproducibility](PROCEDURE.md) explains the training stages, thresholds, earlier experiments and test commands.
-- [Test decisions](output/chunk-accuracy/verify/cascade.npz) and [stage counts](output/chunk-accuracy/verify/cascade.json) record the released predictions.
+- [Agreement decisions](output/chunk-accuracy/verify/agreement.npz) and [99% → 99% decisions](output/chunk-accuracy/verify/cascade.npz) record the released predictions.
 - [GitHub Pages](docs) contains only static files. Rebuild the viewers with `python build_site.py`.
 
 ## Dataset

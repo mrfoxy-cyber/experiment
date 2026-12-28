@@ -6,6 +6,12 @@
 
 [Open the verifier](verify/Report.html) · [Draw a digit](verify/Draw.html) · [Stage results](verify/cascade.json) · [Decisions](verify/cascade.npz) · [Python verifier](candidate_check.py)
 
+### Agreement for ambiguous drawings
+
+The drawing shortcut opens **Agreement**. At least 99% is required from the mean stroke score and both sizes of the same detector. Any of the other nine detectors reaching 50% in either view forces Unknown. Use `cc.predict(model, images, "agreement")` in Python. The default `cc.predict(model, images)` preserves the original 99% → 99% route.
+
+On the reused 10,000-image test set, 7,895 digits were accepted with zero observed errors. The other 2,105 returned Unknown. This was an exploratory change to the decision rule. See [counts](verify/agreement.json), [decisions](verify/agreement.npz) and the [procedure](../../PROCEDURE.md).
+
 ### 99% at both stages
 
 The default rule accepts a digit as soon as the leading mean stroke score reaches 99%. Only lower scores go to the second machine. There, the same digit must be the sole candidate reaching a 99% Yes score in each of the 28 × 28 and 56 × 56 views. Any of the four leaders can win. Conflicts, missing votes and blank inputs return Unknown. A score of exactly 99% qualifies at either stage.

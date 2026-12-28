@@ -32,7 +32,15 @@ The detectors use 20 filters with four regional maxima each, eight spatial relat
 
 [Python decisions](output/chunk-accuracy/candidate_check.py) · [Browser decisions](output/chunk-accuracy/candidate.js) · [Recorded results](output/chunk-accuracy/verify/cascade.json)
 
-At a leading mean score of at least 99%, the first stage immediately returns its digit. Otherwise, take the four highest stroke scores. The detectors evaluate the same image at two sizes. Exactly one of the four candidates must reach 99% at each size, and both sizes must select the same digit. All other outcomes return Unknown. In Python the value is −1. A question about any digit on an unresolved image also returns −1.
+### Agreement for freehand input
+
+The drawing page starts with this more cautious rule. Evaluate all ten detectors on a 28 × 28 image and a bilinear enlargement to 56 × 56. The first-stage winner must reach 99% on the mean stroke score and on both detector scores. If a different detector gives a positive vote (at least 50%) in either view, return Unknown. This also applies to competitors outside the first four. Comparing unrounded scores avoids rounding a borderline result up to a pass.
+
+The networks and weights are unchanged. This rule was added after observing ambiguity on freehand input and inspecting the earlier test results. On the [saved run](output/chunk-accuracy/verify/agreement.json) it answered 7,742 validation digits and 7,895 test digits with no observed errors. It withheld 2,258 and 2,105 respectively. This is an exploratory comparison on previously seen data. It does not measure rejection of arbitrary non-digits.
+
+### 99% → 99% for higher coverage
+
+This is the original Python default. At a leading mean score of at least 99%, the first stage immediately returns its digit. Otherwise, take the four highest stroke scores. The detectors evaluate the same image at two sizes. Exactly one of the four candidates must reach 99% at each size, and both sizes must select the same digit. All other outcomes return Unknown. Under both rules Python uses −1 for Unknown, including every question about an unresolved digit.
 
 | Stage | Received | Correct | Wrong | Sent onward | Unknown |
 |---|---:|---:|---:|---:|---:|
@@ -47,6 +55,7 @@ Run from the root in an environment with the [requirements](requirements.txt) in
 
 ```sh
 python replay.py
+python replay.py --rule agreement
 python -m unittest discover -s output/chunk-accuracy -p "test_*.py"
 python -m unittest discover -s mnist -p "test_chunk*.py"
 ```

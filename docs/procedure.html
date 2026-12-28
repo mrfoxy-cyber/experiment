@@ -41,20 +41,23 @@ footer{border-top:1px solid #d6e0df;padding-top:16px;margin-top:28px;font-size:1
 <nav><a href="index.html#draw">Draw a digit</a><a href="https://github.com/mrfoxy-cyber/experiment">GitHub</a></nav>
 </header>
 <h1>When does the reader say Unknown?</h1>
-<p>With the 99% → 99% rule, the reader gets two chances to name a digit. If both checks fall short, the reader leaves the drawing unclassified.</p>
+<p>The pad starts in <strong>Agreement</strong> mode. The same digit must score at least 99% on strokes, at 28 × 28 pixels and at 56 × 56 pixels. If a different digit gets a positive vote of 50% or more at either size, the reader says Unknown.</p>
+<p>On 10,000 MNIST test images, <a href="agreement.json">Agreement</a> accepted 7,895 digits with zero observed errors and left 2,105 Unknown. The stricter check can reject valid digits. It can still make mistakes on new handwriting.</p>
+<h2>How the original 99% → 99% rule works</h2>
+<p>This option answers more often. A strong first score can skip the second check entirely.</p>
 <div class="flow">
 <div><b>01 &nbsp; Stroke readers</b><h3>Which digit fits best?</h3>
 <p>Three networks measure stroke direction and curvature in overlapping patches. The reader averages their scores for each digit. If the highest average reaches 99%, it accepts that digit immediately.</p></div>
 <div><b>02 &nbsp; Digit detectors</b><h3>Do both sizes agree?</h3>
 <p>The four leading digits compete again at 28 × 28 and 56 × 56 pixels. Exactly one candidate must score at least 99% at each size, and the winner must be the same. Every other outcome gives Unknown.</p></div>
 </div>
-<h2>Inspect three real decisions</h2>
+<h2>Inspect three decisions under the original rule</h2>
 <div class="examples">
 <a class="example" href="index.html?image=214#test"><img src="digit-214.png" alt="Handwritten nine"><div><h3>214 · Recovered at stage two</h3><p>The first reading for 9 was 98.42%. The 9 detector scored 99.30% and 99.22%. No other candidate qualified, so the reader accepted 9.</p></div></a>
 <a class="example" href="index.html?image=6576#test"><img src="digit-6576.png" alt="Handwritten seven"><div><h3>6576 · Left Unknown</h3><p>The true digit, 7, ranked fourth. Its detector reached 78.45% and 98.64%. Neither view had a candidate that reached 99%.</p></div></a>
 <a class="example" href="index.html?image=8408#test"><img src="digit-8408.png" alt="MNIST digit labeled eight"><div><h3>8408 · A confident mistake</h3><p>MNIST labels this an 8. The first stage scored 5 at 99.34%, so the second stage never ran. A high score can still produce a wrong answer.</p></div></a>
 </div>
-<h2>What did the experiment measure?</h2>
+<h2>How often did the original rule answer?</h2>
 <p>On 10,000 MNIST test digits, the first stage answered 9,539 and referred 461. The second stage answered 100 of those, with 93 correct and 7 wrong. Together the two stages returned <strong>9,631 correct, 8 wrong and 361 Unknown</strong>.</p>
 <p>The reader covered 96.39% of the test set. Of the 9,639 digits it answered, 99.917% were correct. The same test set appeared in earlier comparisons. These figures describe the saved run and do not establish accuracy on new handwriting or unrelated symbols.</p>
 <h2>Try your handwriting</h2>

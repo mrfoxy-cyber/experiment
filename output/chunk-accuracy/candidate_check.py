@@ -83,6 +83,17 @@ def cascade(strokes, second):
     return labels
 
 
+def agreement(evidence):
+    """Require the stroke winner at both sizes, with no other positive detector."""
+    first, _ = u.decide(evidence.strokes, CUTOFF)
+    detectors = evidence.detectors
+    leader = first.clamp_min(0)[:,None,None].expand(-1,2,1)
+    support = detectors.gather(2,leader).squeeze(2)
+    alone = (detectors >= .5).sum(2) == 1
+    accepted = ((support >= CUTOFF) & alone).all(1)
+    return first.masked_fill(~accepted, UNKNOWN)
+
+
 def decisions(evidence):
     """Compare all rules on saved evidence, without changing any training weights."""
     base, score = u.decide(evidence.strokes)
@@ -95,6 +106,7 @@ def decisions(evidence):
     confirmed = first == endorsed
     use = (base == UNKNOWN) & (score > .1)
     return dict(cascade=cascade(evidence.strokes, lambda ids: evidence.detectors[ids]),
+                agreement=agreement(evidence),
                 original=base,
                 override=torch.where(use, endorsed, base),
                 confirmed=torch.where(confirmed & (score >= MIN_STROKE), first, base),
@@ -119,7 +131,7 @@ def checks(evidence, rule=DEFAULT_RULE):
     decision = decisions(evidence)[rule]
     digits = torch.arange(10, device=decision.device)
     answers = (decision[:,None] == digits).long()
-    if rule == "cascade":
+    if rule in ("cascade", "agreement"):
         return answers.masked_fill(decision[:,None] == UNKNOWN, UNKNOWN)
     # Even when the digit is unknown, both detectors can rule out a remote
     # alternative. Never reject a finalist just because it lost the vote.
