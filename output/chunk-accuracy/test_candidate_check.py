@@ -36,12 +36,28 @@ class Rules(unittest.TestCase):
         def detector(ids):
             calls.append(ids.tolist())
             return votes[ids]
-        expected = [1,1,-2,-2,-2,-2,-2,-2,1]
+        expected = [1,1,1,-2,-2,-2,-2,-2,1]
         self.assertEqual(cc.cascade(readings,detector,"two_view").tolist(),expected)
         self.assertEqual(calls,[list(range(1,9))])
         ev = cc.Evidence(readings,votes)
         self.assertEqual(cc.decisions(ev)[cc.DEFAULT_RULE].tolist(),expected)
         self.assertTrue(cc.checks(ev)[4].eq(cc.AMBIGUOUS).all())
+
+    def test_high_confidence_needs_unique_leads_without_strong_rivals(self):
+        readings = torch.zeros(8,10,dtype=torch.float64)
+        readings[:,1] = torch.tensor([.989999,.99,.999,.99,.99,.99,.99,.999001],dtype=readings.dtype)
+        readings[:,2] = 1-readings[:,1]
+        votes = torch.zeros(8,2,10,dtype=readings.dtype)
+        votes[:,:,1] = .42
+        votes[:,:,9] = .41
+        votes[2:4,:,1] = .999
+        votes[2,0,9] = .949999
+        votes[3,1,9] = .95
+        votes[4,0,9] = .42
+        votes[5,1,9] = .43
+        votes[6:,0,9] = .99
+        result = cc.cascade(readings,lambda ids:votes[ids],"two_view")
+        self.assertEqual(result.tolist(),[-2,1,1,-2,-2,-2,-2,1])
 
     def test_strong_confirmation_and_skipped_bands(self):
         readings = torch.zeros(8,10,dtype=torch.float64)
@@ -75,6 +91,7 @@ class Rules(unittest.TestCase):
             np.testing.assert_array_equal((best>=.75)&(best<=.999),saved["forwarded"])
             self.assertEqual(prediction[[3073,6011,339,4497,115]].tolist(),[-2,-2,6,-2,-2])
             self.assertEqual(prediction[214].item(),9)
+            self.assertEqual(prediction[[844,160,8]].tolist(),[8,-2,-2])
 
     def test_strong_votes_count_distinct_digits_across_both_views(self):
         ev = example()
@@ -164,9 +181,11 @@ class Rules(unittest.TestCase):
     def test_both_views_and_unique_support(self):
         ev = example()
         ev.detectors[0,0,9] = .5
-        self.assertEqual(cc.decisions(ev)["two_view"].item(),cc.AMBIGUOUS)
+        # A 50% rival trails the original 4 in the high confidence band.
+        self.assertEqual(cc.decisions(ev)["two_view"].item(),4)
         self.assertTrue(all(int(a)==-1 for k,a in cc.decisions(ev).items() if k not in ("cascade","two_view")))
         ev.detectors[0,0,4] = .1
+        self.assertEqual(cc.decisions(ev)["two_view"].item(),cc.AMBIGUOUS)
         self.assertEqual(cc.decisions(ev)["override"].item(),-1)
         ev.detectors[0,1,4] = .1
         ev.detectors[0,1,9] = .9

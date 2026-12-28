@@ -86,8 +86,11 @@ function viewWinner(view){
   const rival=Math.max(...view.filter((score,d)=>d!==digit));
   return {digit,best,rival};
 }
-function confirms(score,best){
-  return best<data.standardCutoff?score>=data.strongVote:score>data.voteFloor;
+function confirms(view,guess,best){
+  const {digit,best:score,rival}=viewWinner(view);
+  if(digit!==guess)return false;
+  if(best>=data.highCutoff)return score>rival&&rival<data.ambiguityCutoff;
+  return rival<data.rivalCeiling&&(best<data.standardCutoff?score>=data.strongVote:score>data.voteFloor);
 }
 function choose(reading,votes,rule){
   if(reading.flat)return rule==="two_view"?AMBIGUOUS:-1;
@@ -95,8 +98,7 @@ function choose(reading,votes,rule){
   if(rule==="two_view"){
     if(best>data.directCutoff)return guess;
     if(best<data.minConfirm)return AMBIGUOUS;
-    return votes.map(viewWinner).every(v=>v.digit===guess&&confirms(v.best,best)&&v.rival<data.rivalCeiling)
-      ?guess:AMBIGUOUS;
+    return votes.every(view=>confirms(view,guess,best))?guess:AMBIGUOUS;
   }
   if(rule==="cascade"&&best>=data.cutoff)return guess;
   if((rule==="agreement"||rule==="cascade")&&competingDigits(votes).length>=2)return AMBIGUOUS;

@@ -2,17 +2,42 @@
   "default": "two_view",
   "direct_above": 0.999,
   "require_original": true,
+  "high_from": 0.99,
+  "high_require_unique_lead": true,
+  "high_rival_below": 0.95,
   "standard_from": 0.9,
   "strong_from": 0.75,
   "strong_vote_at_least": 0.99,
   "rejected_rival_ids": [
+    78,
+    404,
+    684,
+    691,
+    717,
     1326,
     1364,
+    1403,
     2053,
+    2107,
+    2129,
+    2758,
+    2780,
+    2896,
     3073,
+    3102,
     3778,
+    4211,
     4360,
-    5457
+    4419,
+    4956,
+    5457,
+    5961,
+    5981,
+    6157,
+    7459,
+    8000,
+    8095,
+    9422
   ],
   "vote_above": 0.5,
   "rival_below": 0.25,
@@ -26,14 +51,23 @@
       "accuracy": 100.0,
       "ambiguous": 0
     },
-    "standard": {
-      "correct": 415,
-      "wrong": 2,
+    "high": {
+      "correct": 613,
+      "wrong": 1,
       "unknown": 0,
-      "answered": 417,
-      "coverage": 41.616766467065865,
-      "accuracy": 99.52038369304556,
-      "ambiguous": 585
+      "answered": 614,
+      "coverage": 87.58915834522111,
+      "accuracy": 99.8371335504886,
+      "ambiguous": 87
+    },
+    "standard": {
+      "correct": 76,
+      "wrong": 1,
+      "unknown": 0,
+      "answered": 77,
+      "coverage": 25.58139534883721,
+      "accuracy": 98.7012987012987,
+      "ambiguous": 224
     },
     "strong": {
       "correct": 9,
@@ -54,13 +88,13 @@
       "ambiguous": 79
     },
     "overall": {
-      "correct": 9262,
+      "correct": 9536,
       "wrong": 2,
       "unknown": 0,
-      "answered": 9264,
-      "coverage": 92.64,
-      "accuracy": 99.97841105354058,
-      "ambiguous": 736
+      "answered": 9538,
+      "coverage": 95.38,
+      "accuracy": 99.97903124344727,
+      "ambiguous": 462
     },
     "switched_ids": [],
     "wrong_ids": [
@@ -69,21 +103,21 @@
     ]
   },
   "validation": {
-    "correct": 9231,
+    "correct": 9538,
     "wrong": 0,
     "unknown": 0,
-    "answered": 9231,
-    "coverage": 92.31,
+    "answered": 9538,
+    "coverage": 95.38,
     "accuracy": 100.0,
-    "ambiguous": 769
+    "ambiguous": 462
   },
   "counts": {
-    "yes": 9264,
-    "no": 83376,
+    "yes": 9538,
+    "no": 85842,
     "unknown": 0,
-    "ambiguous": 7360,
+    "ambiguous": 4620,
     "false_yes": 2,
     "false_no": 2
   },
-  "predictions": "7e6d88dc170985336e8183a093be45556d409dd1445686a91bf6fd15bd15a21a"
+  "predictions": "519a2e2ce3371487cd0a6070a7a4d4e6d1973eeb69330cdd82e6e4812de92e5f"
 }

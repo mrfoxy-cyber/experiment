@@ -1,6 +1,6 @@
 # Training, verification and replay
 
-[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See nine decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
+[Draw a digit](https://mrfoxy-cyber.github.io/experiment/#draw) · [See eleven decisions](https://mrfoxy-cyber.github.io/experiment/procedure.html) · [Detailed comparison](output/chunk-accuracy/README.md)
 
 ## 1. Prepare the images
 
@@ -37,19 +37,20 @@ The detectors use 20 filters with four regional maxima each, eight spatial relat
 Use the top mean stroke score before rounding. The first digit is the only candidate for acceptance.
 
 1. Above 99.9%, accept the digit without running the detectors. Below 75%, return Ambiguous without running the detectors.
-2. From 90% through exactly 99.9%, require a score above 50% for the original digit in both views. From 75% to below 90%, require at least 99% for it in both views.
-3. In both confirmation ranges, check every other digit in both views, including those outside the top four. A rival reaching 25% in either view prevents acceptance.
+2. From 99% through exactly 99.9%, check all ten digit detectors. The original digit must lead every other digit in both views, with no ties. There is no minimum Yes score. Any rival reaching 95% in either view blocks acceptance, even if the original digit scores higher.
+3. From 90% to below 99%, require a score above 50% for the original digit in both views. From 75% to below 90%, require at least 99% for it in both views. In these two ranges, any rival reaching 25% in either view blocks acceptance.
 4. If any check fails, return Ambiguous (−2) for the reading and all ten proposed-digit questions. Even unanimous support for another digit cannot change the first choice.
 
 | First score | Images | Accepted | Wrong among accepted | Ambiguous |
 |---|---:|---:|---:|---:|
 | Above 99.9% | 8,838 | 8,838 | 0 | 0 |
-| 90% through 99.9% | 1,002 | 417 | 2 | 585 |
+| 99% through 99.9% | 701 | 614 | 1 | 87 |
+| 90% to below 99% | 301 | 77 | 1 | 224 |
 | 75% to below 90% | 81 | 9 | 0 | 72 |
 | Below 75% | 79 | 0 | 0 | 79 |
-| Overall | 10,000 | 9,264 | 2 | 736 |
+| Overall | 10,000 | 9,538 | 2 | 462 |
 
-Validation produced 9,231 correct, zero wrong and 769 Ambiguous. On the test set, the original prediction was wrong on [image 1901](https://mrfoxy-cyber.github.io/experiment/index.html?image=1901#test) and [image 8408](https://mrfoxy-cyber.github.io/experiment/index.html?image=8408#test) despite both views confirming it. Two earlier mistakes, images 4497 and 7216, are now Ambiguous. No accepted answer changed digits. This is a retrospective evaluation on previously seen data.
+Validation produced 9,538 correct, zero wrong and 462 Ambiguous. Compared with the previous rule, 274 test images and 307 validation images changed from Ambiguous to correct. On the test set, the original prediction was wrong on [image 1901](https://mrfoxy-cyber.github.io/experiment/index.html?image=1901#test) and [image 8408](https://mrfoxy-cyber.github.io/experiment/index.html?image=8408#test) despite both views confirming it. Images 4497 and 7216 remain Ambiguous. No accepted answer changed digits. This is a retrospective evaluation on previously seen data.
 
 ### Earlier modes that distinguish strong conflicts from weak evidence
 

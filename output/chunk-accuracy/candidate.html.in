@@ -62,7 +62,7 @@ __METRICS__
 <small id="note"></small>
 </article>
 </div></section>
-<footer><p>In Tiered votes, the detectors can only confirm the original digit. Every other digit must stay below 25% in both views when a check is required. Failed checks and stroke scores below 75% are Ambiguous.</p>
+<footer><p>In Tiered votes, both detector views must confirm the original digit when a check is required. Every rival must stay below 95% for stroke scores from 99% through 99.9%, and below 25% for lower scores. Failed checks and stroke scores below 75% are Ambiguous.</p>
 <p>The larger view uses the same handwriting. A 99% model score can still be wrong. The totals count images, and accuracy counts only answered images.</p>
 <a href="../README.md">Experiment notes</a> · <a href="two_view.json">Vote results</a> · <a href="agreement.json">Agreement results</a> · <a href="cascade.json">Stage results</a> · <a href="results.json">Earlier rules</a> · <a href="../unknown/Report.html">Original reader</a> · MNIST by Yann LeCun and Corinna Cortes, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
 </main>
@@ -92,9 +92,12 @@ function format(x){
 }
 function voteReason(guess,best,det,decision,strong){
   const [a,b]=det.map(viewWinner);
+  const high=best>=data.highCutoff;
+  if(high&&decision>=0)return "Both views rank "+guess+" first. Every rival stays below "+pct(data.ambiguityCutoff)+".";
   const required=best<data.standardCutoff?"at least "+pct(data.strongVote):"over "+pct(data.voteFloor);
   if(decision>=0)return "Both votes for "+guess+" are "+required+". Every rival stays below "+pct(data.rivalCeiling)+".";
   if(strong.length>=2)return new Intl.ListFormat("en").format(strong.map(String))+" each reached "+pct(data.ambiguityCutoff)+" or more. More than one digit fits.";
+  if(high&&(a.best===a.rival||b.best===b.rival))return "The highest vote is tied in at least one view. Both must rank "+guess+" first on its own.";
   if(a.digit!==b.digit)return "The smaller view favors "+a.digit+" and the larger view favors "+b.digit+". Both must confirm "+guess+".";
   if(a.digit!==guess)return "Both views favor "+a.digit+". A rival cannot replace the original choice of "+guess+".";
   const rival=Math.max(a.rival,b.rival);
@@ -166,7 +169,11 @@ function display(){
   const rows=extra?[...top,target]:top;
   function cell(view,d){
     const v=view[d];
-    if(twoView)return d===guess?(confirms(v,best)?"yes":""):(v>=data.rivalCeiling?"warm":"");
+    if(twoView){
+      if(d===guess)return confirms(view,guess,best)?"yes":"";
+      const conflict=best>=data.highCutoff?v>=view[guess]||v>=data.ambiguityCutoff:v>=data.rivalCeiling;
+      return conflict?"warm":"";
+    }
     if(ambiguous&&v>=data.ambiguityCutoff)return "ambiguous";
     if(rule==="agreement"&&d!==guess&&v>=.5)return "warm";
     return v>=(cascade||rule==="agreement"?data.cutoff:.5)?"yes":"";
@@ -176,6 +183,7 @@ function display(){
   $("note").textContent=flat?"The drawing is centered before classification.":direct?"Stage 2 was skipped because the first machine answered.":extra?"The last row shows your chosen digit outside the top four.":"The two Yes scores are independent and need not sum to 100%.";
   if(tooLow&&!flat)$("note").textContent="The detectors can only confirm a first choice scoring at least "+pct(data.minConfirm)+".";
   else if(strong.length>=2)$("note").textContent="Highest Yes scores for each digit · "+strong.map(d=>d+" ("+pct(Math.max(det[0][d],det[1][d]))+")").join(", ");
+  else if(twoView&&!skipped&&best>=data.highCutoff)$("note").textContent="Both views must rank "+guess+" first, even with weak votes. Any rival at "+pct(data.ambiguityCutoff)+" or more blocks the answer.";
   else if(twoView&&!skipped)$("note").textContent="Both votes for "+guess+" must be "+(best<data.standardCutoff?"at least "+pct(data.strongVote):"over "+pct(data.voteFloor))+". All nine rivals must stay below "+pct(data.rivalCeiling)+".";
   else if(rule==="agreement"&&!flat)$("note").textContent="All ten detectors were checked. A rival reaching 50% prevents an answer.";
 }
@@ -189,14 +197,14 @@ function refresh(){
   groups={all:[],added:[],unknown:[],ambiguous:[],accepted:[],wrong:[],forced:[],conflict:[]};
   const twoView=rule==="two_view",sent=twoView?data.bands:rule==="cascade"?data.forwarded:null;
   if(sent)Object.assign(groups,{direct:[],referred:[],second:[]});
-  if(twoView)Object.assign(groups,{standard:[],strictVotes:[],low:[],rivals:[],strong:[]});
+  if(twoView)Object.assign(groups,{high:[],standard:[],strictVotes:[],low:[],rivals:[],strong:[]});
   for(let i=0;i<data.truth.length;i++){
     const ans=data.choices[rule][i],label=data.truth[i];
     groups.all.push(i);
     if(sent){
-      if(twoView?sent[i]==="M"||sent[i]==="S":sent[i]==="1"){
+      if(twoView?"HMS".includes(sent[i]):sent[i]==="1"){
         groups.referred.push(i);
-        if(twoView)groups[sent[i]==="M"?"standard":"strictVotes"].push(i);
+        if(twoView)groups[sent[i]==="H"?"high":sent[i]==="M"?"standard":"strictVotes"].push(i);
         if(ans!=="-"&&ans!=="?")groups.second.push(i);
         if(rule==="two_view"&&data.rejectedRival[i]==="1")groups.rivals.push(i);
         if(rule==="two_view"&&data.choices.agreement[i]==="?")groups.strong.push(i);
@@ -224,7 +232,8 @@ function refresh(){
   document.querySelectorAll(".bar i").forEach((el,i)=>el.style.width=100*[a-w,w,u,m][i]/n+"%");
   const names={all:"All test digits",added:"Added vs. Original",unknown:"Unknown",accepted:"Answered",wrong:"Wrong answers",forced:"Wrong if forced",conflict:"Confirmation errors",direct:"Stage 1 answered",referred:"Sent to stage 2",second:"Stage 2 answered"};
   names.ambiguous="Ambiguous";
-  names.standard="90% to 99.9%";
+  names.high="99% to 99.9%";
+  names.standard="90% to under 99%";
   names.strictVotes="75% to under 90%";
   names.low="Below 75%";
   names.rivals="Rejected rivals";
@@ -249,7 +258,7 @@ for(const [k,v] of Object.entries(rules)){
   const caption=document.createElement("span");
   caption.dataset.rule=k;
   caption.textContent=k==="two_view"?
-    "Above 99.9%, keep the first digit. From 90% to 99.9%, both votes must exceed 50%. From 75% to under 90%, both must reach 99%. Below 75% is Ambiguous.":
+    "Above 99.9%, keep the first digit. From 99% through 99.9%, it must lead both views with every rival below 95%. From 90% to under 99%, both votes must exceed 50%. From 75% to under 90%, both must reach 99%. Below 75% is Ambiguous.":
     k==="agreement"?
     "One digit needs 99% on strokes and at both sizes. Two different digits at 95% or higher mean Ambiguous.":
     k==="cascade"?

@@ -57,13 +57,14 @@ def build(out, archive, device="cpu"):
         torch.testing.assert_close(current,decisions["two_view"])
         current_val = cc.predict(model,data["x_train"][index]).cpu()
         queries = cc.checks(ev)
-        direct, standard, strong, _ = cc.score_bands(ev.strokes.max(1).values)
-        referred = standard | strong
-        rival = referred & (cc.joint_vote(ev.detectors,strong) >= 0) & (current == cc.AMBIGUOUS)
+        direct, high, standard, strong, _ = cc.score_bands(ev.strokes.max(1).values)
+        referred = high | standard | strong
+        rival = referred & (cc.joint_vote(ev.detectors,high,strong) >= 0) & (current == cc.AMBIGUOUS)
         with (out/"two_view.npz").open("wb") as file:
             np.savez_compressed(file,truth=truth.numpy(),decision=current.numpy(),
                                 answers=queries.numpy(),validation=current_val.numpy(),forwarded=referred.numpy())
         summary = dict(default=cc.DEFAULT_RULE,direct_above=cc.DIRECT_CUTOFF,require_original=True,
+                       high_from=cc.HIGH_CUTOFF,high_require_unique_lead=True,high_rival_below=cc.AMBIGUITY_CUTOFF,
                        standard_from=cc.STANDARD_CUTOFF,strong_from=cc.MIN_CONFIRM,strong_vote_at_least=cc.STRONG_VOTE,
                        rejected_rival_ids=torch.where(rival)[0].tolist(),
                        vote_above=cc.VOTE_FLOOR,rival_below=cc.RIVAL_CEILING,
@@ -111,9 +112,10 @@ def build(out, archive, device="cpu"):
         strokes = model["strokes"]
         payload = dict(truth=digits(truth), start=int(torch.where(recovered & (current>=0))[0][0]) if (recovered & (current>=0)).any() else 0,
                        directCutoff=cc.DIRECT_CUTOFF, voteFloor=cc.VOTE_FLOOR, rivalCeiling=cc.RIVAL_CEILING,
-                       standardCutoff=cc.STANDARD_CUTOFF,minConfirm=cc.MIN_CONFIRM,strongVote=cc.STRONG_VOTE,
-                       bands="".join("D" if d else "M" if m else "S" if s else "L"
-                                     for d,m,s in zip(direct.tolist(),standard.tolist(),strong.tolist())),
+                       highCutoff=cc.HIGH_CUTOFF,standardCutoff=cc.STANDARD_CUTOFF,
+                       minConfirm=cc.MIN_CONFIRM,strongVote=cc.STRONG_VOTE,
+                       bands="".join("D" if d else "H" if h else "M" if m else "S" if s else "L"
+                                     for d,h,m,s in zip(direct.tolist(),high.tolist(),standard.tolist(),strong.tolist())),
                        rejectedRival=digits(rival.long()),
                        cutoff=cc.CUTOFF, ambiguityCutoff=cc.AMBIGUITY_CUTOFF, forwarded=digits(forwarded.long()),
                        mode=cc.DEFAULT_RULE, first=digits(ev.candidates()[:,0]),

@@ -27,9 +27,9 @@ const {chromium}=require("playwright");
     assert.equal(await number("#right"),current.stages.overall.correct);
     assert.equal(await number("#unknown"),current.stages.overall.unknown);
     assert.equal(await number("#ambiguous"),current.stages.overall.ambiguous);
-    assert.deepEqual(await page.evaluate(()=>[groups.direct.length,groups.standard.length,
+    assert.deepEqual(await page.evaluate(()=>[groups.direct.length,groups.high.length,groups.standard.length,
       groups.strictVotes.length,groups.low.length,groups.referred.length,groups.second.length]),
-      [8838,1002,81,79,1083,426]);
+      [8838,701,301,81,79,1083,700]);
     await page.selectOption("#filter","rivals");
     assert.equal(await page.textContent("#answer"),"Ambiguous");
     assert.match(await page.textContent("#reason"),/cannot replace/);
@@ -59,6 +59,15 @@ const {chromium}=require("playwright");
       return [decide(.749999,null),decide(.75,.99,.249999),decide(.75,.989999),
         decide(.899999,.99,.25),decide(.899999,.98),decide(.90,.98),decide(.999,0)];
     }),[-2,1,-2,-2,-2,1,-2]);
+    assert.deepEqual(await page.evaluate(()=>{
+      const decide=(best,score,rival)=>{
+        const votes=[Array(10).fill(0),Array(10).fill(0)];
+        votes[0][1]=.4;votes[1][1]=score;votes[1][9]=rival;
+        return choose({guess:1,best,order:[1,2,3,4]},votes,"two_view");
+      };
+      return [decide(.989999,.42,.41),decide(.99,.42,.41),decide(.999,.999,.949999),
+        decide(.99,.999,.95),decide(.99,.42,.42),decide(.99,.42,.43),decide(.99,.42,.99)];
+    }),[-2,1,1,-2,-2,-2,-2]);
     await page.selectOption("#filter","all");
     await page.click('#modes button[value="cascade"]');
     const stats=checks.stages;
@@ -168,7 +177,7 @@ const {chromium}=require("playwright");
         const before=position(), states=[];
         for(const mode of Object.keys(rules)){
           rule=mode;refresh();
-          for(const image of [6,214,6576,8408,339,4497,115]){
+          for(const image of [6,214,6576,8408,339,4497,115,844,160]){
             id=image;
             for(const digit of [0,+data.first[id]]){
               target=digit;display();states.push(position());
