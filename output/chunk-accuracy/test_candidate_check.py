@@ -23,9 +23,9 @@ class Rules(unittest.TestCase):
         readings[:,2] = 1-readings[:,1]
         votes = torch.zeros(9,2,10,dtype=readings.dtype)
         votes[:,:,1] = .50001
-        votes[:,:,9] = .05
+        votes[:,:,9] = .249999
         votes[2,0,1] = .50
-        votes[3,1,9] = .05001
+        votes[3,1,9] = .25
         votes[4,:,1] = .01
         votes[4,:,2] = .99
         votes[5,1,2] = .99
@@ -191,8 +191,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(cc.predict(model,pixels,"cascade").tolist(),[4,-2,5,-1,-1])
         self.assertEqual(cc.is_digit(model,pixels,[4,0,8,4,0],"cascade").tolist(),[1,-2,0,-1,-1])
         self.assertEqual(cc.is_digit(model,pixels,7,"cascade").tolist()[:2],[0,-2])
-        self.assertEqual(cc.predict(model,pixels).tolist(),[-1]*5)
-        self.assertEqual(cc.is_digit(model,pixels,7).tolist(),[-1]*5)
+        self.assertEqual(cc.predict(model,pixels).tolist(),[4,-1,5,4,-1])
+        self.assertEqual(cc.is_digit(model,pixels,7).tolist(),[0,-1,0,0,-1])
 
 
 if __name__=="__main__":

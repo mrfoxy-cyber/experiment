@@ -8,9 +8,9 @@
 
 ### 99.9% + votes
 
-The default accepts the original digit immediately at 99.9% or higher. At every lower score, that same digit needs over 50% at both sizes and every rival must stay at or below 5% at each size. A different winner gives Unknown, even if both detectors agree on the rival.
+The default accepts the original digit immediately at 99.9% or higher. At every lower score, that same digit needs over 50% at both sizes and every rival must stay below 25% at each size. A different winner gives Unknown, even if both detectors agree on the rival.
 
-On the reused 10,000-image test set, the first stage answered 8,838 directly. The second stage confirmed 135 and returned 1,027 Unknown. All 8,973 accepted readings matched the test labels. No prediction switched to a rival. The validation split had 8,920 correct, zero wrong and 1,080 Unknown. These are exploratory results after inspecting the test data.
+On the reused 10,000-image test set, the first stage answered 8,838 directly. The second stage confirmed 436 and returned 726 Unknown. Of the 9,274 accepted readings, 9,270 were correct and four were wrong. No prediction switched to a rival. The validation split had 9,238 correct, four wrong and 758 Unknown. These are exploratory results after inspecting the test data.
 
 ### Agreement for ambiguous drawings
 

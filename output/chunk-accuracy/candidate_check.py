@@ -17,7 +17,7 @@ TOP = 4
 DEFAULT_RULE = "two_view"
 DIRECT_CUTOFF = .999
 VOTE_FLOOR = .50
-RIVAL_CEILING = .05
+RIVAL_CEILING = .25
 CUTOFF = .99
 AMBIGUITY_CUTOFF = .95
 AMBIGUOUS = -2
@@ -89,7 +89,7 @@ def joint_vote(detectors):
     scores, digits = detectors.topk(2, dim=2)
     winner = digits[:,0,0]
     same = winner == digits[:,1,0]
-    clear = (scores[:,:,0] > VOTE_FLOOR) & (scores[:,:,1] <= RIVAL_CEILING)
+    clear = (scores[:,:,0] > VOTE_FLOOR) & (scores[:,:,1] < RIVAL_CEILING)
     return winner.masked_fill(~(same & clear.all(1)), UNKNOWN)
 
 

@@ -4,17 +4,19 @@
 
 Three neural networks read stroke direction and curvature. Ten independent detectors check individual digits. The browser runs both stages locally. The drawing stays on the device.
 
-**99.9% + votes** is the default in the browser and Python. The stroke reader proposes a digit. At 99.9% or higher, that digit is accepted immediately. Otherwise both detector views must score the original digit above 50% and every other digit at most 5%. Any failure gives **Unknown**. The second stage can never substitute a different digit.
+**99.9% + votes** is the default in the browser and Python. The stroke reader proposes a digit. At 99.9% or higher, that digit is accepted immediately. Otherwise both detector views must score the original digit above 50% and every other digit below 25%. A rival at exactly 25% gives **Unknown**. The second stage can never substitute a different digit.
 
 See [image 3073](https://mrfoxy-cyber.github.io/experiment/index.html?image=3073#test) and [image 6011](https://mrfoxy-cyber.github.io/experiment/index.html?image=6011#test). In both, the detectors strongly support a rival. Keeping both Unknown avoids an error on one image and withholds a correct alternative on the other.
 
 | Rule on 10,000 MNIST test images | Correct | Wrong | Ambiguous | Unknown | Coverage | Accuracy among answers |
 |---|---:|---:|---:|---:|---:|---:|
-| [99.9% + votes](output/chunk-accuracy/verify/two_view.json) | 8,973 | 0 | 0 | 1,027 | 89.73% | 100% |
+| [99.9% + votes](output/chunk-accuracy/verify/two_view.json) | 9,270 | 4 | 0 | 726 | 92.74% | 99.957% |
 | [Agreement](output/chunk-accuracy/verify/agreement.json) | 7,895 | 0 | 127 | 1,978 | 78.95% | 100% |
 | [99% → 99%](output/chunk-accuracy/verify/cascade.json) | 9,624 | 6 | 38 | 332 | 96.30% | 99.938% |
 
-The earlier Agreement and 99% → 99% comparisons use Ambiguous for two or more distinct detectors reaching 95%. The default reader returns Unknown for those conflicts when the detectors run. It answered 8,838 images directly and confirmed a further 135. The same images were used while refining the rules. Zero observed mistakes among the accepted digits gives no guarantee for new handwriting or unrelated symbols.
+The default reader answered 8,838 images directly and confirmed another 436. Compared with the [previous 5% limit](https://github.com/mrfoxy-cyber/experiment/blob/443e30e/docs/two_view.json), it answered 301 more images, including 297 correct digits and four errors. The test images were reused while refining the rules. Accuracy on new handwriting may differ.
+
+The earlier Agreement and 99% → 99% comparisons use Ambiguous for two or more distinct detectors reaching 95%. The default reader returns Unknown for those conflicts when the detectors run.
 
 ## Run locally
 

@@ -64,7 +64,7 @@ def build(out, archive, device="cpu"):
                                 answers=queries.numpy(),validation=current_val.numpy(),forwarded=referred.numpy())
         summary = dict(default=cc.DEFAULT_RULE,direct_cutoff=cc.DIRECT_CUTOFF,require_original=True,
                        rejected_rival_ids=torch.where(rival)[0].tolist(),
-                       vote_above=cc.VOTE_FLOOR,rival_at_most=cc.RIVAL_CEILING,
+                       vote_above=cc.VOTE_FLOOR,rival_below=cc.RIVAL_CEILING,
                        stages=score.two_view_stages(ev.strokes,current,truth),
                        validation=score.counts(current_val,torch.from_numpy(data["y_train"][index])),
                        counts=binary_metrics(queries,truth),predictions=b.digest(out/"two_view.npz"))

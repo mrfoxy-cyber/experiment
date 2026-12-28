@@ -24,7 +24,7 @@ const drawing=require("./output/chunk-accuracy/test_drawing.cjs");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
     const examples=await page.locator("a.example").evaluateAll(els=>els.map(el=>el.href));
-    for(const [i,answer] of ["Unknown","Unknown","9","Unknown","Unknown","7"].entries()){
+    for(const [i,answer] of ["Unknown","Unknown","9","Unknown","5","7"].entries()){
       await page.goto(examples[i]);
       await page.waitForSelector("#evidence tr");
       assert.equal(await page.inputValue("#index"),["3073","6011","214","449","8408","0"][i]);
@@ -42,6 +42,7 @@ const drawing=require("./output/chunk-accuracy/test_drawing.cjs");
         assert.equal(await page.textContent("#answer"),"Ambiguous");
         assert.match(await page.textContent("#reason"),/3 and 5 each reached 95%/);
       }
+      if(i===4)assert.match(await page.textContent("#reason"),/below 25%.*wrong/);
       if(i===5)assert.match(await page.textContent("#reason"),/Stage 2 was skipped/);
     }
     await page.goto(new URL("reader.html",base).href);

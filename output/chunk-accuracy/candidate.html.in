@@ -98,10 +98,10 @@ function voteReason(guess,best,det,decision){
   if(a.digit!==b.digit)return "Unknown. The smaller view favors "+a.digit+" and the larger view favors "+b.digit+".";
   if(!a.clear||!b.clear){
     const rival=Math.max(a.rival,b.rival);
-    return "Unknown. Both views favor "+a.digit+", but a rival scored "+pct(rival)+". The limit is 5%.";
+    return "Unknown. A rival scored "+pct(rival)+". Every rival must stay below "+pct(data.rivalCeiling)+" in both views.";
   }
   if(decision<0)return "Unknown. The first choice was "+guess+", but both views favor "+a.digit+". A rival cannot replace "+guess+".";
-  return "Both views confirm "+guess+". Each vote exceeds 50% and every rival stays at or below 5%.";
+  return "Both views confirm "+guess+". Each vote exceeds "+pct(data.voteFloor)+" and every rival stays below "+pct(data.rivalCeiling)+".";
 }
 function display(){
   if(!drawing){
@@ -166,7 +166,7 @@ function display(){
   const rows=extra?[...top,target]:top;
   function cell(view,d){
     const v=view[d];
-    if(twoView)return v>data.voteFloor?"yes":v>data.rivalCeiling?"warm":"";
+    if(twoView)return d===guess?(v>data.voteFloor?"yes":""):(v>=data.rivalCeiling?"warm":"");
     if(ambiguous&&v>=data.ambiguityCutoff)return "ambiguous";
     if(rule==="agreement"&&d!==guess&&v>=.5)return "warm";
     return v>=(cascade||rule==="agreement"?data.cutoff:.5)?"yes":"";
@@ -243,7 +243,7 @@ for(const [k,v] of Object.entries(rules)){
   const caption=document.createElement("span");
   caption.dataset.rule=k;
   caption.textContent=k==="two_view"?
-    "Accept at 99.9%. Otherwise both views must confirm the first digit above 50%, with every rival at or below 5%.":
+    "Accept at "+pct(data.directCutoff)+". Otherwise both views must confirm the first digit above "+pct(data.voteFloor)+", with every rival below "+pct(data.rivalCeiling)+".":
     k==="agreement"?
     "One digit needs 99% on strokes and at both sizes. Two different digits at 95% or higher mean Ambiguous.":
     k==="cascade"?

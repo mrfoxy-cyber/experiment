@@ -35,17 +35,17 @@ The detectors use 20 filters with four regional maxima each, eight spatial relat
 ### 99.9% + votes, the default
 
 1. Keep the highest mean stroke score and its digit. Accept it immediately when the unrounded score is at least 0.999. The routed predictor skips the detectors for those rows.
-2. On every other nonblank image, check all ten detectors at both sizes. The original digit must score strictly above 0.50 in each view. All other digits must score at or below 0.05 in each view. A score of exactly 50% fails for the leader. A rival at exactly 5% is allowed.
+2. On every other nonblank image, check all ten detectors at both sizes. The original digit must score strictly above 0.50 in each view. Every other digit must score strictly below 0.25 in each view. Exactly 50% for the leader or exactly 25% for any rival fails the check. Compare the raw scores before rounding for display.
 3. If any check fails, return Unknown (−1) for the reading and every proposed digit. A different digit cannot win. The same confirmation rule applies on either side of 99%. The table separates those cases for analysis.
 
 | First score | Images | Accepted | Wrong | Unknown |
 |---|---:|---:|---:|---:|
 | At least 99.9% | 8,838 | 8,838 | 0 | 0 |
-| 99% to below 99.9% | 701 | 116 | 0 | 585 |
-| Below 99% | 461 | 19 | 0 | 442 |
-| Overall | 10,000 | 8,973 | 0 | 1,027 |
+| 99% to below 99.9% | 701 | 340 | 1 | 361 |
+| Below 99% | 461 | 96 | 3 | 365 |
+| Overall | 10,000 | 9,274 | 4 | 726 |
 
-Validation produced 8,920 correct, zero wrong and 1,080 Unknown. The two test cases with a strong shared rival were 3073 and 6011. Allowing those replacements would have given one wrong answer and one additional correct answer. The final rule was refined after examining these results. This is a retrospective evaluation on previously seen data.
+Validation produced 9,238 correct, four wrong and 758 Unknown. On the test set, both views strongly supported the same rival on 13 referrals, including images 3073 and 6011. All 13 stayed Unknown. The four errors confirmed the original guess on images 1901, 4497, 7216 and 8408. This is a retrospective evaluation on previously seen data.
 
 ### Earlier modes that distinguish strong conflicts from weak evidence
 

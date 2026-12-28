@@ -84,7 +84,7 @@ function competingDigits(votes){
 function viewWinner(view){
   const best=Math.max(...view),digit=view.indexOf(best);
   const rival=Math.max(...view.filter((score,d)=>d!==digit));
-  return {digit,best,rival,clear:best>data.voteFloor&&rival<=data.rivalCeiling};
+  return {digit,best,rival,clear:best>data.voteFloor&&rival<data.rivalCeiling};
 }
 function choose(reading,votes,rule){
   if(reading.flat)return -1;
